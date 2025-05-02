@@ -1,5 +1,5 @@
-import { Text, View } from 'react-native';
-import * as SQLite from 'expo-sqlite';
+import './global.css';      // ← make sure this path matches where you created it
+import { Text, View } from 'react-native';import * as SQLite from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { usersTable } from './db/schema';
@@ -29,7 +29,7 @@ export default function App() {
         {
           name: 'Jason',
           age: 21,
-          email: 'abc'
+          email :'abc'
         }
       ]);
 
@@ -63,19 +63,15 @@ export default function App() {
   }
 
   return (
-    <View
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        width: '100%',
-        height: '100%',
-        justifyContent: 'center',
-      }}
-    >
-      {items.map((item) => (
-        <Text key={item.id}>{item.email}</Text>
-      ))}
+    <View className="flex-1 justify-center items-center bg-white">
+      <Text className="text-3xl font-bold mb-4">this finally works</Text>
+      <View className="space-y-2">
+        {items.map((item) => (
+          <Text className="text-lg font-bold text-black" key={item.id}>
+            {item.email}
+          </Text>
+        ))}
+      </View>
     </View>
   );
 }
