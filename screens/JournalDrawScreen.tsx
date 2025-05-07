@@ -1,23 +1,25 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { 
-  View, 
-  TouchableOpacity, 
-  Text, 
-  SafeAreaView, 
+import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import Eraser from 'assets/eraser.svg';
+import * as FileSystem from 'expo-file-system';
+import * as MediaLibrary from 'expo-media-library';
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  TouchableOpacity,
+  Text,
+  SafeAreaView,
   Dimensions,
   Alert,
   StatusBar,
   StyleSheet,
   Modal,
-  PanResponder
+  PanResponder,
 } from 'react-native';
 import Svg, { Path, G, Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as FileSystem from 'expo-file-system';
-import * as MediaLibrary from 'expo-media-library';
+
 import useDrawing from '../hooks/useDrawing';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 // Get screen dimensions
 const { width, height } = Dimensions.get('window');
@@ -34,21 +36,21 @@ type JournalDrawScreenProps = NativeStackScreenProps<RootStackParamList, 'Journa
 const JournalDrawScreen: React.FC<JournalDrawScreenProps> = ({ navigation, route }) => {
   // Get entry ID from route parameters or generate a new one
   const entryId = route?.params?.entryId || `entry_${Date.now()}`;
-  
+
   // Initialize drawing hook
   const drawing = useDrawing({
     defaultColor: '#000000',
     defaultWidth: 3,
     defaultMode: 'pen'
   });
-  
+
   // UI state
   const [activeTool, setActiveTool] = useState<string>('draw');
   const [showDrawTools, setShowDrawTools] = useState<boolean>(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
   const [showColorPicker, setShowColorPicker] = useState<boolean>(false);
   const [selectedColor, setSelectedColor] = useState<string>(drawing.strokeColor);
-  
+
   // Available colors
   const [colors, setColors] = useState<string[]>([
     '#FF0000', // red
@@ -58,10 +60,10 @@ const JournalDrawScreen: React.FC<JournalDrawScreenProps> = ({ navigation, route
     '#800080', // purple
     '#000000', // black
   ]);
-  
+
   // Available stroke widths
   const widths: number[] = [2, 4, 6, 10, 14];
-  
+
   // Load saved drawing when component mounts
   useEffect(() => {
     const loadSavedDrawing = async () => {
@@ -79,12 +81,12 @@ const JournalDrawScreen: React.FC<JournalDrawScreenProps> = ({ navigation, route
     };
     loadSavedDrawing();
   }, [entryId]);
-  
+
   // Track unsaved changes
   useEffect(() => {
     setHasUnsavedChanges(drawing.paths.length > 0);
   }, [drawing.paths]);
-  
+
   const handleBack = () => {
     if (hasUnsavedChanges) {
       Alert.alert(
@@ -100,7 +102,7 @@ const JournalDrawScreen: React.FC<JournalDrawScreenProps> = ({ navigation, route
       navigation.goBack();
     }
   };
-  
+
   const saveDrawing = async (goBack = false) => {
     try {
       // Save the drawing data
@@ -108,18 +110,15 @@ const JournalDrawScreen: React.FC<JournalDrawScreenProps> = ({ navigation, route
         `drawing_${entryId}`,
         JSON.stringify({ paths: drawing.paths, lastModified: Date.now() })
       );
-      
+
       setHasUnsavedChanges(false);
-      
+
       if (goBack) {
         navigation.goBack();
       } else {
         // Show the alert
-        Alert.alert(
-          'Success', 
-          'Your drawing has been saved.',
-          [{ text: 'OK' }],
-          { cancelable: true }
+        Alert.alert('Success', 'Your drawing has been saved.', [{ text: 'OK' }], {
+          cancelable: true,
         );
       }
     } catch (err) {
@@ -373,7 +372,9 @@ const JournalDrawScreen: React.FC<JournalDrawScreenProps> = ({ navigation, route
             >
               {m === 'pen' && <Ionicons name="pencil" size={20} color="#2F5639" />}
               {m === 'highlighter' && <Ionicons name="brush" size={20} color="#2F5639" />}
-              {m === 'eraser' && <Ionicons name="bandage-outline" size={20} color="#2F5639" />}
+              {m === 'eraser' && (<Eraser width={20} height={20} fill="#2F5639" />)}
+
+
             </TouchableOpacity>
           ))}
         </View>

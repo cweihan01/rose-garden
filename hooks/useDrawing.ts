@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { GestureResponderEvent } from 'react-native';
 
 // Define types
@@ -35,11 +35,7 @@ interface TouchHandlers {
  * @returns Drawing state and functions
  */
 const useDrawing = (options: UseDrawingOptions = {}) => {
-  const {
-    defaultColor = '#000000',
-    defaultWidth = 3,
-    defaultMode = 'pen',
-  } = options;
+  const { defaultColor = '#000000', defaultWidth = 3, defaultMode = 'pen' } = options;
 
   // Drawing state
   const [paths, setPaths] = useState<DrawPath[]>([]);
@@ -52,7 +48,7 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
   // Start drawing a new path
   const startDrawing = (point: Point | null) => {
     if (!point) return;
-    
+
     setIsDrawing(true);
     setCurrentPath({
       id: Date.now().toString(),
@@ -61,21 +57,21 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
       opacity: drawMode === 'highlighter' ? 0.4 : 1,
       mode: drawMode,
       d: `M ${point.x} ${point.y}`,
-      points: [point]
+      points: [point],
     });
   };
 
   // Continue drawing the current path
   const continueDrawing = (point: Point | null) => {
     if (!isDrawing || !currentPath || !point) return;
-    
+
     const newPoints = [...currentPath.points, point];
     const newPath = `${currentPath.d} L ${point.x} ${point.y}`;
-    
+
     setCurrentPath({
       ...currentPath,
       d: newPath,
-      points: newPoints
+      points: newPoints,
     });
   };
 
@@ -107,14 +103,14 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
   // Export drawing as SVG string
   const exportAsSVG = (width: number, height: number): string => {
     let svgContent = `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">`;
-    
+
     // Add all paths
-    paths.forEach(path => {
+    paths.forEach((path) => {
       svgContent += `<path d="${path.d}" stroke="${path.color}" stroke-width="${path.width}" 
         stroke-linecap="round" stroke-linejoin="round" fill="none" 
         stroke-opacity="${path.opacity || 1}" />`;
     });
-    
+
     svgContent += '</svg>';
     return svgContent;
   };
@@ -122,7 +118,7 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
   // Get point from touch event
   const getPointFromEvent = (event: GestureResponderEvent): Point | null => {
     if (!event || !event.nativeEvent) return null;
-    
+
     const { locationX, locationY } = event.nativeEvent;
     return { x: locationX, y: locationY };
   };
@@ -139,7 +135,7 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
     },
     onTouchEnd: () => {
       endDrawing();
-    }
+    },
   };
 
   return {
@@ -150,13 +146,13 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
     strokeWidth,
     drawMode,
     isDrawing,
-    
+
     // Setters
     setStrokeColor,
     setStrokeWidth,
     setDrawMode,
     setPaths,
-    
+
     // Drawing functions
     startDrawing,
     continueDrawing,
@@ -164,7 +160,7 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
     clearDrawing,
     undoLastPath,
     exportAsSVG,
-    
+
     // Event handlers for components
     touchHandlers,
   };
