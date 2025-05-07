@@ -1,12 +1,19 @@
 import './global.css';      // ← make sure this path matches where you created it
-import { Text, View } from 'react-native';import * as SQLite from 'expo-sqlite';
+import { Text, View } from 'react-native'; import * as SQLite from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { usersTable } from './db/schema';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import migrations from './drizzle/migrations';
 
+import CalendarComponent from './CalendarComponent';
+import JournalEntry from './JournalEntry';
+
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { NavigationContainer } from '@react-navigation/native';
+
 const expo = SQLite.openDatabaseSync('db.db');
+const Stack = createNativeStackNavigator();
 
 const db = drizzle(expo);
 
@@ -22,14 +29,14 @@ export default function App() {
 
       await db.insert(usersTable).values([
         {
-            name: 'John',
-            age: 30,
-            email: 'john@example.com',
+          name: 'John',
+          age: 30,
+          email: 'john@example.com',
         },
         {
           name: 'Jason',
           age: 21,
-          email :'abc'
+          email: 'abc'
         }
       ]);
 
@@ -63,15 +70,19 @@ export default function App() {
   }
 
   return (
-    <View className="flex-1 justify-center items-center bg-white">
-      <Text className="text-3xl font-bold mb-4">this finally works</Text>
-      <View className="space-y-2">
-        {items.map((item) => (
-          <Text className="text-lg font-bold text-black" key={item.id}>
-            {item.email}
-          </Text>
-        ))}
-      </View>
-    </View>
+    <NavigationContainer>
+      <Stack.Navigator
+        initialRouteName="Calendar"
+        screenOptions={{
+          headerShown: false,
+        }}
+      >
+        <Stack.Screen name="Calendar" component={CalendarComponent} />
+        <Stack.Screen name="JournalEntry" component={JournalEntry} />
+      </Stack.Navigator>
+
+    </NavigationContainer>
+
+
   );
 }
