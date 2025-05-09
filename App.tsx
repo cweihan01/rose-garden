@@ -1,10 +1,13 @@
-import './global.css';      // ← make sure this path matches where you created it
-import { Text, View } from 'react-native';import * as SQLite from 'expo-sqlite';
+import './global.css'; // ← make sure this path matches where you created it
+import { Text, View } from 'react-native';
+import * as SQLite from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { usersTable } from './db/schema';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import migrations from './drizzle/migrations';
+import 'react-native-get-random-values';
+import { v4 as uuidv4 } from 'uuid';
 
 const expo = SQLite.openDatabaseSync('db.db');
 
@@ -12,7 +15,7 @@ const db = drizzle(expo);
 
 export default function App() {
   const { success, error } = useMigrations(db, migrations);
-  const [items, setItems] = useState<typeof usersTable.$inferSelect[] | null>(null);
+  const [items, setItems] = useState<(typeof usersTable.$inferSelect)[] | null>(null);
 
   useEffect(() => {
     if (!success) return;
@@ -22,15 +25,17 @@ export default function App() {
 
       await db.insert(usersTable).values([
         {
-            name: 'John',
-            age: 30,
-            email: 'john@example.com',
-        },
-        {
+          id: uuidv4(),
           name: 'Jason',
           age: 21,
-          email :'abc'
-        }
+          email: 'abc@Vbowbvowv.com',
+        },
+        {
+          id: uuidv4(),
+          name: 'John',
+          age: 30,
+          email: 'john@example.com',
+        },
       ]);
 
       const users = await db.select().from(usersTable);
@@ -63,12 +68,13 @@ export default function App() {
   }
 
   return (
-    <View className="flex-1 justify-center items-center bg-white">
-      <Text className="text-3xl font-bold mb-4">this finally works</Text>
+    <View className="flex-1 items-center justify-center bg-white">
+      <Text className="mb-4 text-3xl font-bold">this finally works</Text>
       <View className="space-y-2">
         {items.map((item) => (
           <Text className="text-lg font-bold text-black" key={item.id}>
             {item.email}
+            {item.id}
           </Text>
         ))}
       </View>
