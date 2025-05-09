@@ -5,6 +5,7 @@ import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { usersTable } from './db/schema';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import migrations from './drizzle/migrations';
+import AppNavigator from './navigation/AppNavigator';
 
 const expo = SQLite.openDatabaseSync('db.db');
 
@@ -13,6 +14,7 @@ const db = drizzle(expo);
 export default function App() {
   const { success, error } = useMigrations(db, migrations);
   const [items, setItems] = useState<typeof usersTable.$inferSelect[] | null>(null);
+  const [showNavigator, setShowNavigator] = useState(true);
 
   useEffect(() => {
     if (!success) return;
@@ -52,6 +54,10 @@ export default function App() {
         <Text>Migration is in progress...</Text>
       </View>
     );
+  }
+
+  if (showNavigator) {
+    return <AppNavigator />;
   }
 
   if (items === null || items.length === 0) {
