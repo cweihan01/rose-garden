@@ -16,15 +16,15 @@ const CalendarComponent = () => {
 
   // background rose images
   const markedDaysWithImages: Record<string, any> = {
-    '2025-05-10': require('./assets/rose2.png'),
-    '2025-05-11': require('./assets/rose2.png'),
-    '2025-05-12': require('./assets/rose2.png'),
-    '2025-05-13': require('./assets/rose1.png'),
-    '2025-05-01': require('./assets/rose2.png'),
-    '2025-05-21': require('./assets/rose1.png'),
-    '2025-05-16': require('./assets/rose2.png'),
-    '2025-05-26': require('./assets/rose1.png'),
-    '2025-05-30': require('./assets/rose1.png'),
+    '2025-05-10': require('assets/rose2.png'),
+    '2025-05-11': require('assets/rose2.png'),
+    '2025-05-12': require('assets/rose2.png'),
+    '2025-05-13': require('assets/rose1.png'),
+    '2025-05-01': require('assets/rose2.png'),
+    '2025-05-21': require('assets/rose1.png'),
+    '2025-05-16': require('assets/rose2.png'),
+    '2025-05-26': require('assets/rose1.png'),
+    '2025-05-30': require('assets/rose1.png'),
   };
 
   return (

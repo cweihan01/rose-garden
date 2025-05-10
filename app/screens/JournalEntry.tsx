@@ -1,7 +1,7 @@
 import { View, Text, Button, SafeAreaView } from 'react-native';
 import React from 'react';
 import { useRoute, useNavigation } from '@react-navigation/native';
-import './global.css';      // ← make sure this path matches where you created it
+import 'global.css';      // ← make sure this path matches where you created it
 
 
 const JournalEntry = () => {

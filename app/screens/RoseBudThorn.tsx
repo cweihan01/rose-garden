@@ -1,5 +1,6 @@
 import { View, Text, Image, ImageBackground, TouchableOpacity, StyleSheet } from 'react-native'
 import React, { useState } from 'react'
+import { useNavigation } from '@react-navigation/native'
 
 const RoseBudThorn = () => {
     const [buttonColors, setButtonColors] = useState({
@@ -8,16 +9,28 @@ const RoseBudThorn = () => {
         thirdButton: 'transparent',
     })
 
-    const handlePress = (button: 'firstButton' | 'secondButton' | 'thirdButton') => {
+    const [selectedPages, setSelectedPages] = useState<string[]>([]);
+    const navigation = useNavigation();
+
+    const handlePress = (button: 'firstButton' | 'secondButton' | 'thirdButton', page: string) => {
         setButtonColors((prevColors) => ({
             ...prevColors,
             [button]: prevColors[button] === 'transparent' ? '#FFEFBD' : 'transparent',
         }))
+
+        setSelectedPages((prevPages = []) => {
+            const updatedPages = prevPages.includes(page)
+            ? prevPages.filter((p) => p !== page) // Remove page if already selected
+            : [...prevPages, page] // Add page if not selected
+
+            console.log('Selected Pages:', updatedPages) // Log the updated selected pages
+            return updatedPages
+        })
     }
 
     return (
         <ImageBackground
-            source={require('./assets/background.png')}
+            source={require('assets/background.png')}
             style={{ flex: 1, margin: 0 }}
             resizeMode="cover"
         >
@@ -25,21 +38,21 @@ const RoseBudThorn = () => {
             <View style={styles.buttonContainer}>
                 <TouchableOpacity
                     style={[styles.circleButton, styles.firstButton, { backgroundColor: buttonColors.firstButton }]}
-                    onPress={() => handlePress('firstButton')}
+                    onPress={() => handlePress('firstButton', 'rosePage')}
                 />
                 <TouchableOpacity
                     style={[styles.circleButton, styles.secondButton, { backgroundColor: buttonColors.secondButton }]}
-                    onPress={() => handlePress('secondButton')}
+                    onPress={() => handlePress('secondButton', 'budPage')}
                 />
                 <TouchableOpacity
                     style={[styles.circleButton, styles.thirdButton, { backgroundColor: buttonColors.thirdButton }]}
-                    onPress={() => handlePress('thirdButton')}
+                    onPress={() => handlePress('thirdButton', 'thornPage')}
                 />
             </View>
 
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                 <Image
-                    source={require('./assets/rose-transparent.png')} // Replace with your image path
+                    source={require('assets/rose-transparent.png')} // Replace with your image path
                     style={styles.overlayImage}
                 />
             </View>

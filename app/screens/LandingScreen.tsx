@@ -11,7 +11,7 @@ export default function LandingScreen() {
 
     return (
         <ImageBackground
-            source={require('./assets/rose-animation.gif')}
+            source={require('assets/rose-animation.gif')}
             style={{ flex: 1, margin: 60 }}
             resizeMode="cover"
         >
