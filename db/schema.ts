@@ -1,9 +1,9 @@
-import { int, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
+import { int, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 // 1. User Info
-export const usersTable = sqliteTable('users_table', {
-  id: text().primaryKey().notNull(),
+export const userTable = sqliteTable('users', {
+  id: int().primaryKey({ autoIncrement: true }),
   name: text().notNull(),
   age: int().notNull(),
   email: text().notNull().unique(),
@@ -23,7 +23,7 @@ export const settingsTable = sqliteTable('settings', {
 });
 
 // 3. Journal Entries
-export const journalEntryTable = sqliteTable('journal_entry', {
+export const journalEntryTable = sqliteTable('journal_entries', {
   id: int().primaryKey({ autoIncrement: true }),
   date: text().notNull(), // entry date
   updatedAt: text().notNull(),
@@ -37,19 +37,19 @@ export const journalEntryTable = sqliteTable('journal_entry', {
 });
 
 // 4. Tags
-export const tagsTable = sqliteTable('tags', {
+export const tagTable = sqliteTable('tags', {
   name: text().primaryKey(), // the tag string
   bgcolor: text(), // e.g. "#ffcc00"
 });
 
 // 5. Freeform (JSON blob)
-export const freeformTable = sqliteTable('freeform', {
+export const freeformTable = sqliteTable('freeforms', {
   id: int().primaryKey({ autoIncrement: true }),
   data: text(), // store JSON as text
 });
 
 // 6. Flowers
-export const flowerTable = sqliteTable('flower', {
+export const flowerTable = sqliteTable('flowers', {
   name: text().primaryKey(), // e.g. "rose", "tulip"
   unlocked: int(), // e.g. 0/1 for no/yes
   unlockedDate: text(), // ISO date-string
@@ -59,7 +59,7 @@ export const flowerTable = sqliteTable('flower', {
 });
 
 // 7. Planted Flowers (the “garden”)
-export const plantedFlowersTable = sqliteTable('planted_flowers', {
+export const plantedFlowerTable = sqliteTable('planted_flowers', {
   id: int().primaryKey({ autoIncrement: true }),
   datePlanted: text().notNull(),
   flowerName: text()

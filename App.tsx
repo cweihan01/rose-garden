@@ -1,13 +1,12 @@
 import './global.css'; // ← make sure this path matches where you created it
-import { Text, View } from 'react-native';
+import { drizzle } from 'drizzle-orm/expo-sqlite';
+import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import * as SQLite from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { drizzle } from 'drizzle-orm/expo-sqlite';
-import { usersTable } from './db/schema';
-import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
+import { Text, View } from 'react-native';
+
+import { userTable } from './db/schema';
 import migrations from './drizzle/migrations';
-import 'react-native-get-random-values';
-import { v4 as uuidv4 } from 'uuid';
 
 const expo = SQLite.openDatabaseSync('db.db');
 
@@ -15,30 +14,23 @@ const db = drizzle(expo);
 
 export default function App() {
   const { success, error } = useMigrations(db, migrations);
-  const [items, setItems] = useState<(typeof usersTable.$inferSelect)[] | null>(null);
+  const [items, setItems] = useState<(typeof userTable.$inferSelect)[] | null>(null);
 
   useEffect(() => {
     if (!success) return;
 
     (async () => {
-      await db.delete(usersTable);
+      await db.delete(userTable);
 
-      await db.insert(usersTable).values([
+      await db.insert(userTable).values([
         {
-          id: uuidv4(),
           name: 'Jason',
           age: 21,
-          email: 'abc@Vbowbvowv.com',
-        },
-        {
-          id: uuidv4(),
-          name: 'John',
-          age: 30,
-          email: 'john@example.com',
+          email: 'abc@example.com',
         },
       ]);
 
-      const users = await db.select().from(usersTable);
+      const users = await db.select().from(userTable);
       setItems(users);
     })();
   }, [success]);
