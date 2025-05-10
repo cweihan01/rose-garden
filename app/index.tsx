@@ -1,0 +1,14 @@
+import { useRouter } from 'expo-router';
+import { TouchableOpacity, Text, View } from 'react-native';
+
+export default function Home() {
+  const router = useRouter();
+
+  return (
+    <View className="flex-1 justify-center items-center bg-white">
+    <TouchableOpacity onPress={() => router.navigate('/screens/JournalDrawScreen')}>
+      <Text>Go to About</Text>
+    </TouchableOpacity>
+    </View>
+  );
+}

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Eraser from '../assets/eraser.svg';
+import Eraser from 'assets/eraser.svg';
 import * as FileSystem from 'expo-file-system';
 import * as MediaLibrary from 'expo-media-library';
 import React, { useState, useEffect } from 'react';
@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import Svg, { Path, G, Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
-import useDrawing from '../hooks/useDrawing';
+import useDrawing from 'hooks/useDrawing';
 
 // Get screen dimensions
 const { width, height } = Dimensions.get('window');

@@ -7,7 +7,7 @@ import { View, Text, TouchableOpacity } from 'react-native';
 //import HomeScreen from '../screens/HomeScreen';
 //import JournalListScreen from '../screens/JournalListScreen';
 //import JournalEntryScreen from '../screens/JournalEntryScreen';
-import JournalDrawScreen from '../screens/JournalDrawScreen';
+import JournalDrawScreen from '../app/screens/JournalDrawScreen';
 
 // Define navigation types
 export type RootStackParamList = {
