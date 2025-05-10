@@ -20,7 +20,7 @@ export default function App() {
   return (
     <Stack 
       screenOptions={{
-          headerShown: false, // 👈 hides the top bar
+          headerShown: false, 
         }}
     />
   )
