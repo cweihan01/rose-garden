@@ -12,6 +12,10 @@ const expo = SQLite.openDatabaseSync('db.db');
 const db = drizzle(expo);
 
 export default function App() {
+
+    const { success, error } = useMigrations(db, migrations);
+    const [items, setItems] = useState<typeof usersTable.$inferSelect[] | null>(null);
+    const [showNavigator, setShowNavigator] = useState(true);
   
   return (
     <Stack 

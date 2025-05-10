@@ -6,7 +6,7 @@ export default function Home() {
 
   return (
     <View className="flex-1 justify-center items-center bg-white">
-    <TouchableOpacity onPress={() => router.navigate('/screens/JournalDrawScreen')}>
+    <TouchableOpacity onPress={() => router.push('/screens/JournalDrawScreen')}>
       <Text>Go to About</Text>
     </TouchableOpacity>
     </View>
