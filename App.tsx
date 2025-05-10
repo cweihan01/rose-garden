@@ -6,8 +6,11 @@ import { usersTable } from './db/schema';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import migrations from './drizzle/migrations';
 
+// pages
 import CalendarComponent from './CalendarComponent';
 import JournalEntry from './JournalEntry';
+import LandingScreen from './LandingScreen';
+import RoseBudThorn from './RoseBudThorn';
 
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { NavigationContainer } from '@react-navigation/native';
@@ -70,19 +73,23 @@ export default function App() {
   }
 
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-        initialRouteName="Calendar"
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
-        <Stack.Screen name="Calendar" component={CalendarComponent} />
-        <Stack.Screen name="JournalEntry" component={JournalEntry} />
-      </Stack.Navigator>
+    <View style={{ flex: 1, backgroundColor: '#F9E9D7' }}>
+      <NavigationContainer>
+        <Stack.Navigator
+          initialRouteName="LandingScreen"
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: '#F9E9D7' }
+          }}
+        >
+          <Stack.Screen name="LandingScreen" component={LandingScreen} />
+          <Stack.Screen name="RoseBudThorn" component={RoseBudThorn} />
+          <Stack.Screen name="CalendarComponent" component={CalendarComponent} />
+          <Stack.Screen name="JournalEntry" component={JournalEntry} />
+        </Stack.Navigator>
+      </NavigationContainer>
 
-    </NavigationContainer>
-
+    </View>
 
   );
 }

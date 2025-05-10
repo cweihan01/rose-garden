@@ -14,30 +14,26 @@ const CalendarComponent = () => {
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const today = new Date().toISOString().split('T')[0];
 
-  // const navigation = useNavigation();
-
-
-
   // background rose images
   const markedDaysWithImages: Record<string, any> = {
-    '2025-05-10': require('./assets/rose.png'),
-    '2025-05-11': require('./assets/rose.png'),
-    '2025-05-12': require('./assets/rose.png'),
-    '2025-05-13': require('./assets/rose-bud.png'),
-    '2025-05-01': require('./assets/rose.png'),
-    '2025-05-21': require('./assets/rose-bud.png'),
-    '2025-05-16': require('./assets/rose.png'),
-    '2025-05-26': require('./assets/rose-bud.png'),
-    '2025-05-30': require('./assets/rose-bud.png'),
+    '2025-05-10': require('./assets/rose2.png'),
+    '2025-05-11': require('./assets/rose2.png'),
+    '2025-05-12': require('./assets/rose2.png'),
+    '2025-05-13': require('./assets/rose1.png'),
+    '2025-05-01': require('./assets/rose2.png'),
+    '2025-05-21': require('./assets/rose1.png'),
+    '2025-05-16': require('./assets/rose2.png'),
+    '2025-05-26': require('./assets/rose1.png'),
+    '2025-05-30': require('./assets/rose1.png'),
   };
 
   return (
     <View className="flex-1 w-[100%] h-[100%] justify-center overflow-hidden bg-[#F9E9D7]">
       <Calendar
         style={{
-          borderRadius: 16,
+          borderRadius: 40,
           margin: 20,
-          padding: 10,
+          padding: 19,
         }}
         theme={{
           calendarBackground: '#979E76',
