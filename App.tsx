@@ -1,11 +1,16 @@
 // import './global.css';      // ← make sure this path matches where you created it
+<<<<<<< HEAD
 // import { Text, View } from 'react-native'; import * as SQLite from 'expo-sqlite';
+=======
+// import { Text, View } from 'react-native';import * as SQLite from 'expo-sqlite';
+>>>>>>> main
 // import { useEffect, useState } from 'react';
 // import { drizzle } from 'drizzle-orm/expo-sqlite';
 // import { usersTable } from './db/schema';
 // import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 // import migrations from './drizzle/migrations';
 
+<<<<<<< HEAD
 // // pages
 // import CalendarComponent from './app/screens/CalendarComponent';
 // import JournalEntry from './app/screens/JournalEntry';
@@ -52,44 +57,3 @@
 //     return (
 //       <View>
 //         <Text>Migration error: {error.message}</Text>
-//       </View>
-//     );
-//   }
-
-//   if (!success) {
-//     return (
-//       <View>
-//         <Text>Migration is in progress...</Text>
-//       </View>
-//     );
-//   }
-
-//   if (items === null || items.length === 0) {
-//     return (
-//       <View>
-//         <Text>Empty</Text>
-//       </View>
-//     );
-//   }
-
-//   return (
-//     <View style={{ flex: 1, backgroundColor: '#F9E9D7' }}>
-//       <NavigationContainer>
-//         <Stack.Navigator
-//           initialRouteName="LandingScreen"
-//           screenOptions={{
-//             headerShown: false,
-//             contentStyle: { backgroundColor: '#F9E9D7' }
-//           }}
-//         >
-//           <Stack.Screen name="LandingScreen" component={LandingScreen} />
-//           <Stack.Screen name="RoseBudThorn" component={RoseBudThorn} />
-//           <Stack.Screen name="CalendarComponent" component={CalendarComponent} />
-//           <Stack.Screen name="JournalEntry" component={JournalEntry} />
-//         </Stack.Navigator>
-//       </NavigationContainer>
-
-//     </View>
-
-//   );
-// }
