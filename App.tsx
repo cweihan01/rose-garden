@@ -1,4 +1,5 @@
 import './global.css'; // ← make sure this path matches where you created it
+import { addUser, getUser } from 'db/api';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import * as SQLite from 'expo-sqlite';
@@ -22,15 +23,14 @@ export default function App() {
     (async () => {
       await db.delete(userTable);
 
-      await db.insert(userTable).values([
-        {
-          name: 'Jason',
-          age: 21,
-          email: 'abc@example.com',
-        },
-      ]);
+      const newUser = {
+        name: 'Jason',
+        age: 21,
+        email: 'jason@example.com',
+      };
+      await addUser(newUser);
 
-      const users = await db.select().from(userTable);
+      const users = [await getUser()];
       setItems(users);
     })();
   }, [success]);
