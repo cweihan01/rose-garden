@@ -1,8 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import Eraser from '../assets/eraser.svg';
-import * as FileSystem from 'expo-file-system';
+import Eraser from 'assets/eraser.svg';
 import * as MediaLibrary from 'expo-media-library';
 import React, { useState, useEffect } from 'react';
 import {
@@ -19,23 +17,17 @@ import {
 } from 'react-native';
 import Svg, { Path, G, Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
-import useDrawing from '../hooks/useDrawing';
+import useDrawing from 'hooks/useDrawing';
+import { useRouter } from 'expo-router';
 
 // Get screen dimensions
 const { width, height } = Dimensions.get('window');
 
-// Define navigation params type
-type RootStackParamList = {
-  JournalList: undefined;
-  JournalEntry: { entryId: string };
-  JournalDraw: { entryId: string };
-};
-
-type JournalDrawScreenProps = NativeStackScreenProps<RootStackParamList, 'JournalDraw'>;
-
-const JournalDrawScreen: React.FC<JournalDrawScreenProps> = ({ navigation, route }) => {
+const JournalDrawScreen = () => {
   // Get entry ID from route parameters or generate a new one
-  const entryId = route?.params?.entryId || `entry_${Date.now()}`;
+  const entryId = `entry_${Date.now()}`;
+
+  const router = useRouter();
 
   // Initialize drawing hook
   const drawing = useDrawing({
@@ -93,12 +85,12 @@ const JournalDrawScreen: React.FC<JournalDrawScreenProps> = ({ navigation, route
         'Unsaved Changes',
         'Do you want to save your drawing before leaving?',
         [
-          { text: 'Discard', onPress: () => navigation.goBack() },
+          { text: 'Discard', onPress: () => router.back() },
           { text: 'Save', onPress: () => saveDrawing(true) }
         ]
       );
     } else {
-      navigation.goBack();
+      router.back();
     }
   };
   
@@ -113,7 +105,7 @@ const JournalDrawScreen: React.FC<JournalDrawScreenProps> = ({ navigation, route
       setHasUnsavedChanges(false);
   
       if (goBack) {
-        navigation.goBack();
+        router.back();
       } else {
         Alert.alert('Success', 'Your drawing has been saved.');
       }
