@@ -1,10 +1,14 @@
-import { userTable } from 'db/schema';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
+import { eq, and, or } from 'drizzle-orm';
 import * as SQLite from 'expo-sqlite';
+import { userTable, tagTable, freeformTable, flowerTable, plantedFlowerTable } from './schema';
 
 const expo = SQLite.openDatabaseSync('db.db');
 const db = drizzle(expo);
 
+///////////////////////////////////////////////////////////////////////////////
+// 1. User API
+///////////////////////////////////////////////////////////////////////////////
 export type NewUser = typeof userTable.$inferInsert;
 export type UserInfo = typeof userTable.$inferSelect;
 
@@ -19,4 +23,244 @@ export const addUser = async (user: NewUser) => {
 export const getUser = async () => {
   const [u] = await db.select().from(userTable).limit(1);
   return u;
+};
+
+///////////////////////////////////////////////////////////////////////////////
+// 4. Tags API
+///////////////////////////////////////////////////////////////////////////////
+export type NewTag = typeof tagTable.$inferInsert;
+export type TagRow = typeof tagTable.$inferSelect;
+
+/** Add a new tag. */
+export const addTag = async (tag: NewTag): Promise<boolean> => {
+  try {
+    const result = await db
+      .insert(tagTable)
+      .values(tag)
+      .onConflictDoNothing({ target: tagTable.name });
+
+    if (result.changes === 0) throw new Error('tag already exists');
+    return true;
+  } catch (error) {
+    console.error('Error adding tag:', error);
+    return false;
+  }
+};
+
+/** Get all tags. */
+export const getTags = async (): Promise<TagRow[]> => {
+  return db.select().from(tagTable);
+};
+
+/** Delete a tag. */
+export const deleteTag = async (name: string): Promise<boolean> => {
+  try {
+    const result = await db.delete(tagTable).where(eq(tagTable.name, name));
+
+    if (result.changes === 0) throw new Error('tag not found');
+    return true;
+  } catch (error) {
+    console.error('Error deleting tag:', error);
+    return false;
+  }
+};
+
+///////////////////////////////////////////////////////////////////////////////
+// 5. Freeform API
+///////////////////////////////////////////////////////////////////////////////
+export type NewFreeform = Omit<typeof freeformTable.$inferInsert, 'id'>;
+export type FreeformRow = typeof freeformTable.$inferSelect;
+
+/** Add a new freeform (drawing, image, etc.). */
+export const addFreeform = async (data: NewFreeform): Promise<number | null> => {
+  try {
+    const result = await db.insert(freeformTable).values(data);
+    return result.lastInsertRowId as number;
+  } catch (e) {
+    console.error('Error adding freeform:', e);
+    return null;
+  }
+};
+
+/** Get all freeforms. */
+export const getFreeforms = async (): Promise<FreeformRow[]> => {
+  return db.select().from(freeformTable);
+};
+
+/** Get a single freeform by id. */
+export const getFreeformById = async (id: number): Promise<FreeformRow | null> => {
+  const [f] = await db.select().from(freeformTable).where(eq(freeformTable.id, id)).limit(1);
+  return f ?? null;
+};
+
+/** Delete a single freeform by id. */
+export const deleteFreeform = async (id: number): Promise<boolean> => {
+  try {
+    const result = await db.delete(freeformTable).where(eq(freeformTable.id, id));
+    if (result.changes === 0) throw new Error('freeform not found');
+    return true;
+  } catch (e) {
+    console.error('Error deleting freeform:', e);
+    return false;
+  }
+};
+
+///////////////////////////////////////////////////////////////////////////////
+// 6. Flowers API
+///////////////////////////////////////////////////////////////////////////////
+export type NewFlower = typeof flowerTable.$inferInsert;
+export type FlowerRow = typeof flowerTable.$inferSelect;
+
+/** Add a single flower. */
+export const addFlower = async (flower: NewFlower): Promise<boolean> => {
+  try {
+    const result = await db
+      .insert(flowerTable)
+      .values(flower)
+      .onConflictDoNothing({ target: flowerTable.name });
+
+    if (result.changes === 0) throw new Error('flower already exists');
+    return true;
+  } catch (e) {
+    console.error('Error adding flower:', e);
+    return false;
+  }
+};
+
+/** Get all flowers. */
+export const getFlowers = async (): Promise<FlowerRow[]> => {
+  return db.select().from(flowerTable);
+};
+
+/** Update a single flower by its name, inserting it if it does not exist. */
+export const upsertFlower = async (flower: NewFlower): Promise<void> => {
+  try {
+    await db
+      .insert(flowerTable)
+      .values(flower)
+      .onConflictDoUpdate({ target: flowerTable.name, set: flower });
+  } catch (e) {
+    console.error('Error upserting flower:', e);
+  }
+};
+
+/**
+ * Update the `unlocked` flag for a flower.
+ * - If `unlocked = true`, sets `unlocked = 1` and updates `unlockedDate` to now.
+ * - If `unlocked = false`, sets `unlocked = 0` and leaves `unlockedDate` unchanged.
+ */
+export const updateFlowerUnlocked = async (name: string, unlocked: boolean): Promise<boolean> => {
+  try {
+    const updates: { unlocked: number; unlockedDate?: string } = { unlocked: unlocked ? 1 : 0 };
+    if (unlocked) updates.unlockedDate = new Date().toISOString();
+
+    const result = await db.update(flowerTable).set(updates).where(eq(flowerTable.name, name));
+    if (result.changes === 0) throw new Error('flower not found');
+    return true;
+  } catch (e) {
+    console.error('Error updating flower:', e);
+    return false;
+  }
+};
+
+/** Update the `status` field for a flower. */
+export const updateFlowerStatus = async (name: string, status: string): Promise<boolean> => {
+  try {
+    const result = await db.update(flowerTable).set({ status }).where(eq(flowerTable.name, name));
+    if (result.changes === 0) throw new Error('flower not found');
+    return true;
+  } catch (e) {
+    console.error('Error updating flower:', e);
+    return false;
+  }
+};
+
+/** Delete a single flower by name. */
+export const deleteFlower = async (name: string): Promise<boolean> => {
+  try {
+    const result = await db.delete(flowerTable).where(eq(flowerTable.name, name));
+    if (result.changes === 0) throw new Error('Flower not found');
+    return true;
+  } catch (e) {
+    console.error('Error deleting flower:', e);
+    return false;
+  }
+};
+
+///////////////////////////////////////////////////////////////////////////////
+// 7. Planted Flowers (Garden) API
+///////////////////////////////////////////////////////////////////////////////
+export type NewPlant = Omit<typeof plantedFlowerTable.$inferInsert, 'id'>;
+export type PlantRow = typeof plantedFlowerTable.$inferSelect;
+
+/** Create a new planted flower in the garden. */
+export const plantFlower = async (plant: NewPlant): Promise<number | null> => {
+  try {
+    const result = await db.insert(plantedFlowerTable).values(plant);
+    return result.lastInsertRowId as number;
+  } catch (e) {
+    console.error('Error adding planted flower:', e);
+    return null;
+  }
+};
+
+/** Fetch all planted flowers in the garden. */
+export const getPlants = async (): Promise<PlantRow[]> => {
+  return db.select().from(plantedFlowerTable);
+};
+
+/** Fetch one planted flower by ID */
+export const getPlantById = async (id: number): Promise<PlantRow | null> => {
+  const [p] = await db
+    .select()
+    .from(plantedFlowerTable)
+    .where(eq(plantedFlowerTable.id, id))
+    .limit(1);
+  return p ?? null;
+};
+
+/** Update `datePlanted` of a planted flower in the garden to the current time. */
+export const updatePlantedDate = async (id: number): Promise<boolean> => {
+  try {
+    const datePlanted = new Date().toISOString();
+    const result = await db
+      .update(plantedFlowerTable)
+      .set({ datePlanted })
+      .where(eq(plantedFlowerTable.id, id));
+
+    if (result.changes === 0) throw new Error('flower not found');
+    return true;
+  } catch (e) {
+    console.error('Error updating planted flower:', e);
+    return false;
+  }
+};
+
+/** Update the coordinates of a planted flower in the garden. */
+export const updatePlantCoords = async (id: number, x: number, y: number): Promise<boolean> => {
+  try {
+    const result = await db
+      .update(plantedFlowerTable)
+      .set({ x, y })
+      .where(eq(plantedFlowerTable.id, id));
+
+    if (result.changes === 0) throw new Error('flower not found');
+    return true;
+  } catch (e) {
+    console.error('Error updating planted flower:', e);
+    return false;
+  }
+};
+
+/** Delete a planted flower in the garden. */
+export const deletePlant = async (id: number): Promise<boolean> => {
+  try {
+    const result = await db.delete(plantedFlowerTable).where(eq(plantedFlowerTable.id, id));
+
+    if (result.changes === 0) throw new Error('flower not found');
+    return true;
+  } catch (e) {
+    console.error('Error deleting planted flower:', e);
+    return false;
+  }
 };
