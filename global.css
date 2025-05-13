@@ -1,3 +1,13 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* colors + number of colors + usage subject to change */
+@theme {
+    --color-primaryColor: #B7D798; /* green */
+    --color-secondaryColor: #81BD76; /* darker green */
+    --color-textColorDark: #4B4B4B; /* offblack */
+    --color-backgroundColor: #FAF8EB; /* offwhite */
+    --color-accentColor: #DF706E; /* red */
+    --color-textColorLight: #FFF9F9; /* another offwhite */ 
+}
