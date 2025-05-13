@@ -4,10 +4,10 @@
 
 /* colors + number of colors + usage subject to change */
 @theme {
-    --color-primaryColor: #B7D798; /* green */
-    --color-secondaryColor: #81BD76; /* darker green */
-    --color-textColorDark: #4B4B4B; /* offblack */
-    --color-backgroundColor: #FAF8EB; /* offwhite */
-    --color-accentColor: #DF706E; /* red */
-    --color-textColorLight: #FFF9F9; /* another offwhite */ 
+    --color-primaryColor: oklch(0.84 0.091 130.05); /* green */
+    --color-secondaryColor: oklch(0.74 0.117 140.64); /* darker green */
+    --color-textColorDark: oklch(0.41 0 0); /* offblack */
+    --color-backgroundColor: oklch(0.98 0.0172 99.6); /* offwhite */
+    --color-accentColor: oklch(0.67 0.1391 22.53); /* red */
+    --color-textColorLight: oklch(0.99 0.0064 17.27); /* another offwhite */ 
 }
