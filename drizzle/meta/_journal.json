@@ -5,29 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1746162873046,
-      "tag": "0000_public_silver_surfer",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1746833261333,
-      "tag": "0001_unusual_edwin_jarvis",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1746834790777,
-      "tag": "0002_lucky_black_tarantula",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "6",
-      "when": 1746840513520,
-      "tag": "0003_supreme_quicksilver",
+      "when": 1747208689777,
+      "tag": "0000_cool_mesmero",
       "breakpoints": true
     }
   ]

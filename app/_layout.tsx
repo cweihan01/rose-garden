@@ -7,8 +7,10 @@ import { userTable } from 'db/schema';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import migrations from 'drizzle/migrations';
 import { Stack } from 'expo-router';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { seedFlowerTable, seedPlantedFlowerTable } from 'db/seed';
 
-const expo = SQLite.openDatabaseSync('db.db');
+const expo = SQLite.openDatabaseSync('rosegarden.db');
 
 const db = drizzle(expo);
 
@@ -17,11 +19,16 @@ export default function App() {
   const [items, setItems] = useState<(typeof userTable.$inferSelect)[] | null>(null);
   const [showNavigator, setShowNavigator] = useState(true);
 
+  console.log('success', success);
+  console.log('error', error);
+
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-      }}
-    />
+    <GestureHandlerRootView>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+        }}
+      />
+    </GestureHandlerRootView>
   );
 }

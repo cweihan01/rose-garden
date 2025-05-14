@@ -51,20 +51,22 @@ export const freeformTable = sqliteTable('freeforms', {
 // 6. Flowers
 export const flowerTable = sqliteTable('flowers', {
   name: text().primaryKey(), // e.g. "rose", "tulip"
-  unlocked: int(), // e.g. 0/1 for no/yes
-  unlockedDate: text(), // ISO date-string
-  status: text(), // e.g. "bud", "blossom"
-  bud: text(),
-  blossom: text(),
+  unlocked: int().default(0), // e.g. 0/1 for no/yes
+  unlockedDate: text(),
+  bud: text().notNull(), // filepath
+  blossom: text().notNull(), // filepath
 });
 
 // 7. Planted Flowers (the “garden”)
 export const plantedFlowerTable = sqliteTable('planted_flowers', {
   id: int().primaryKey({ autoIncrement: true }),
-  datePlanted: text().notNull(),
+  datePlanted: text()
+    .notNull()
+    .default(sql`CURRENT_TIMESTAMP`), // ISO date‐string,
   flowerName: text()
     .notNull()
     .references(() => flowerTable.name),
+  status: text().notNull().default('bud'), // e.g. "bud", "blossom"
   x: int().notNull(), // x-coord
   y: int().notNull(), // y-coord
 });

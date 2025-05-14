@@ -3,7 +3,7 @@ import { eq, and, or } from 'drizzle-orm';
 import * as SQLite from 'expo-sqlite';
 import { userTable, tagTable, freeformTable, flowerTable, plantedFlowerTable } from './schema';
 
-const expo = SQLite.openDatabaseSync('db.db');
+const expo = SQLite.openDatabaseSync('rosegarden.db');
 const db = drizzle(expo);
 
 ///////////////////////////////////////////////////////////////////////////////
