@@ -50,7 +50,7 @@ const JournalDrawScreen = () => {
   const [selectedColor, setSelectedColor] = useState<string>(drawing.strokeColor);
 
   // Initialize text boxes hook
-  const { textBoxes, handleDragRelease, toggleEdit, updateText, addTextBox, dismissKeyboard } =
+  const { textBoxes, handleDrag, toggleEdit, updateText, addTextBox, dismissKeyboard } =
     useTextBoxes([]);
 
   // Available colors
@@ -487,10 +487,8 @@ const JournalDrawScreen = () => {
               key={box.id}
               x={box.x}
               y={box.y}
-              onDrag={() => {}}
-              // eslint-disable-next-line node/handle-callback-err
-              onDragRelease={(e, gestureState) => {
-                handleDragRelease(box.id, gestureState.dx + box.x, gestureState.dy + box.y);
+              onDrag={(e, gestureState) => {
+                handleDrag(box.id, gestureState.dx + box.x, gestureState.dy + box.y);
               }}
               disabled={activeTool === 'draw'}
               onRelease={() => {}}

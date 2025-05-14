@@ -13,10 +13,7 @@ export type TextBox = {
 export function useTextBoxes(initialBoxes: TextBox[] = []) {
   const [textBoxes, setTextBoxes] = useState<TextBox[]>(initialBoxes);
 
-  const draggingId = useRef<number | null>(null);
-  const dragStart = useRef({ x: 0, y: 0 });
-
-  const handleDragRelease = (id: number, x: number, y: number) => {
+  const handleDrag = (id: number, x: number, y: number) => {
     setTextBoxes((prevBoxes) => prevBoxes.map((box) => (box.id === id ? { ...box, x, y } : box)));
   };
 
@@ -49,7 +46,7 @@ export function useTextBoxes(initialBoxes: TextBox[] = []) {
 
   return {
     textBoxes,
-    handleDragRelease,
+    handleDrag,
     toggleEdit,
     updateText,
     addTextBox,
