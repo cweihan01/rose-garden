@@ -1,6 +1,6 @@
 import { View, Text, Image, ImageBackground, TouchableOpacity, StyleSheet } from 'react-native'
 import React, { useState } from 'react'
-import { useNavigation } from '@react-navigation/native'
+import { useRouter } from 'expo-router'
 
 const RoseBudThorn = () => {
     const [buttonColors, setButtonColors] = useState({
@@ -10,7 +10,7 @@ const RoseBudThorn = () => {
     })
 
     const [selectedPages, setSelectedPages] = useState<string[]>([]);
-    const navigation = useNavigation();
+    const router = useRouter();
 
     const handlePress = (button: 'firstButton' | 'secondButton' | 'thirdButton', page: string) => {
         setButtonColors((prevColors) => ({
@@ -58,25 +58,20 @@ const RoseBudThorn = () => {
             </View>
 
             <View style={{ position: 'absolute', bottom: 40, width: '100%', alignItems: 'center' }}>
-                <TouchableOpacity style={{
-                    padding: 15, 
-                    width: 100,
-                    backgroundColor: '#FFEFBD', 
-                    borderRadius: 50, 
-                    borderWidth: 1.5,
-                    borderColor: '#471718',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                }}>
-                    <Text style={{ fontSize: 20, color: '#471718' }}>Next</Text>
+                <TouchableOpacity 
+                    className="py-4 px-6 w-[100px] bg-[#FFEFBD] rounded-full border-[1.5px] border-[#471718] items-center justify-center"
+                    onPress={() => {
+                        router.push('/screens/RoseBudThornPages');
+                    }}
+                >
+                    <Text className="text-[#471718] text-xl">Next</Text>
                 </TouchableOpacity>
             </View>
 
             <View style={{ position: 'absolute', bottom: 50, left: 320, width: '100%'}}>
-                <TouchableOpacity>
-                    <Text style={{ fontSize: 20, color: '#471718' }}>Skip</Text>
+                <TouchableOpacity onPress={() => router.push('/screens/JournalEntry', { date: new Date().toISOString().split('T')[0] })}>
+                    <Text className="text-[#471718] text-xl">Skip</Text>
                 </TouchableOpacity>
-
             </View>
 
             <View className="flex-1 items-center" style={{ position: 'absolute', top: 120, width: '100%' }}>
