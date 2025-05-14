@@ -6,7 +6,6 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   TouchableOpacity,
-  Text,
   SafeAreaView,
   Dimensions,
   Alert,
@@ -14,11 +13,18 @@ import {
   StyleSheet,
   Modal,
   PanResponder,
+  TextInput,
+  Text,
+  TouchableWithoutFeedback,
+  Animated,
+  Touchable,
 } from 'react-native';
 import Svg, { Path, G, Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-
 import useDrawing from 'hooks/useDrawing';
 import { useRouter } from 'expo-router';
+import { useTextBoxes } from 'hooks/useTextBoxes';
+import Draggable from 'react-native-draggable';
+
 
 // Get screen dimensions
 const { width, height } = Dimensions.get('window');
@@ -42,6 +48,10 @@ const JournalDrawScreen = () => {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
   const [showColorPicker, setShowColorPicker] = useState<boolean>(false);
   const [selectedColor, setSelectedColor] = useState<string>(drawing.strokeColor);
+
+  // Initialize text boxes hook
+  const { textBoxes, handleDragRelease, toggleEdit, updateText, addTextBox, dismissKeyboard } =
+    useTextBoxes([]);
 
   // Available colors
   const [colors, setColors] = useState<string[]>([
@@ -249,10 +259,10 @@ const JournalDrawScreen = () => {
     }
     
     return (
-      <View className="items-center">
+      <View style={styles.colorWheelContainer}>
         {/* Color wheel */}
         <View 
-          className="w-60 h-60 justify-center items-center rounded-full overflow-hidden"
+          style={styles.wheelContainer}
           {...panResponder.panHandlers}
         >
           <Svg height={wheelSize} width={wheelSize} viewBox={`0 0 ${wheelSize} ${wheelSize}`}>
@@ -282,23 +292,23 @@ const JournalDrawScreen = () => {
         </View>
         
         {/* Color preview and buttons */}
-        <View className="flex-row items-center mt-6">
-          <View className="w-10 h-10 bg-[${pickerColor}] rounded-full border border-gray-300 mr-4" />
-          <Text className="text-lg font-medium">{pickerColor.toUpperCase()}</Text>
+        <View style={styles.colorPreview}>
+          <View style={[styles.selectedColorPreview, { backgroundColor: pickerColor }]} />
+          <Text style={styles.colorHexText}>{pickerColor.toUpperCase()}</Text>
         </View>
         
-        <View className="flex-row justify-between w-full mt-4">
+        <View style={styles.colorPickerButtons}>
           <TouchableOpacity
-            className="flex-1 py-3 rounded-2xl bg-gray-100 mr-4"
+            style={[styles.colorButton, styles.cancelButton]}
             onPress={() => setShowColorPicker(false)}
           >
-            <Text className="text-gray-500 font-medium text-center">Cancel</Text>
+            <Text style={styles.cancelButtonText}>Cancel</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            className="flex-1 py-3 rounded-2xl bg-[#2F5639] ml-4"
+            style={[styles.colorButton, styles.addButton]}
             onPress={() => addNewColor(pickerColor)}
           >
-            <Text className="text-white font-medium text-center">Add Color</Text>
+            <Text style={styles.addButtonText}>Add Color</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -307,9 +317,9 @@ const JournalDrawScreen = () => {
   
   // Sidebar styled to fill vertical space and center its children
   const renderSidebar = () => (
-    <View className="absolute right-8 top-1/2 -translate-y-20 bg-white rounded-3xl p-4 elevation-4 shadow-lg z-10">
+    <View style={styles.sidebar}>
       <TouchableOpacity 
-        className="p-3 mb-3 rounded-full"
+        style={[styles.toolButton, activeTool === 'draw' && styles.activeTool]}
         onPress={() => {
           setActiveTool('draw');
           setShowDrawTools(!showDrawTools);
@@ -318,7 +328,7 @@ const JournalDrawScreen = () => {
         <Ionicons name="brush" size={24} color="#2F5639" />
       </TouchableOpacity>
       <TouchableOpacity 
-        className="p-3 mb-3 rounded-full"
+        style={styles.toolButton}
         onPress={() => {
           setActiveTool('templates');
           setShowDrawTools(false);
@@ -326,8 +336,17 @@ const JournalDrawScreen = () => {
       >
         <Ionicons name="grid" size={24} color="#2F5639" />
       </TouchableOpacity>
+      <TouchableOpacity
+        style={[styles.toolButton, activeTool === 'text' && styles.activeTool]}
+        onPress={() => {
+          setActiveTool('text');
+          setShowDrawTools(false);
+        }}
+      >
+        <Ionicons name="text" size={24} color="#2F5639" />
+      </TouchableOpacity>
       <TouchableOpacity 
-        className="p-3 rounded-full"
+        style={styles.toolButton}
         onPress={() => {
           setActiveTool('more');
           setShowDrawTools(false);
@@ -341,13 +360,16 @@ const JournalDrawScreen = () => {
   const renderDrawToolsPopup = () => {
     if (activeTool !== 'draw' || !showDrawTools) return null;
     return (
-      <View className="absolute right-20 top-1/4 bg-white rounded-3xl p-4 elevation-6 shadow-lg z-10">
+      <View style={styles.popup}>
         {/* Modes */}
-        <View className="flex-row mb-4">
+        <View style={styles.row}>
           {['pen','highlighter','eraser'].map((m) => (
             <TouchableOpacity
               key={m}
-              className={`p-2 rounded-full mx-2 ${drawing.drawMode === m ? 'bg-[#E6F4EA]' : ''}`}
+              style={[
+                styles.modeButton,
+                drawing.drawMode === m && styles.activeMode
+              ]}
               onPress={() => changeDrawMode(m)}
             >
               {m === 'pen' && <Ionicons name="pencil" size={20} color="#2F5639" />}
@@ -358,38 +380,43 @@ const JournalDrawScreen = () => {
         </View>
 
         {/* Colors */}
-        <View className="flex-row flex-wrap mb-4">
+        <View style={[styles.row, { flexWrap: 'wrap' }]}>
           {colors.map(c => (
             <TouchableOpacity
               key={c}
-              className={`w-8 h-8 rounded-full border border-gray-300 mx-2 ${drawing.strokeColor === c ? 'border-[#3B82F6]' : ''}`}
+              style={[
+                styles.colorSwatch,
+                { backgroundColor: c },
+                drawing.strokeColor === c && styles.colorActive
+              ]}
               onPress={() => drawing.setStrokeColor(c)}
-            >
-              <View className={`w-full h-full bg-[${c}]`} />
-            </TouchableOpacity>
+            />
           ))}
           <TouchableOpacity 
-            className="w-8 h-8 rounded-full border border-gray-300 mx-2 flex justify-center items-center"
+            style={[styles.colorSwatch, styles.addColor]}
             onPress={() => setShowColorPicker(true)}
           >
-            <Text className="text-lg">+</Text>
+            <Text style={{ fontSize: 20 }}>+</Text>
           </TouchableOpacity>
         </View>
 
         {/* Widths + undo */}
-        <View className="flex-row justify-between mb-4">
-          <View className="flex-row">
+        <View style={[styles.row, styles.justifyBetween]}>
+          <View style={styles.row}>
             {widths.map(w => (
               <TouchableOpacity
                 key={w}
-                className={`p-1 mx-2 rounded-full ${drawing.strokeWidth === w ? 'bg-[#E6F4EA]' : ''}`}
+                style={[
+                  styles.widthButton,
+                  drawing.strokeWidth === w && styles.activeMode
+                ]}
                 onPress={() => drawing.setStrokeWidth(w)}
               >
-                <View className={`w-${w} h-${w} rounded-full bg-black`} />
+                <View style={{ width: w, height: w, backgroundColor: '#000', borderRadius: w/2 }} />
               </TouchableOpacity>
             ))}
           </View>
-          <TouchableOpacity className="p-2 rounded-full" onPress={drawing.undoLastPath}>
+          <TouchableOpacity style={styles.undoButton} onPress={drawing.undoLastPath}>
             <Ionicons name="arrow-undo" size={20} color="#2F5639" />
           </TouchableOpacity>
         </View>
@@ -398,52 +425,102 @@ const JournalDrawScreen = () => {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white pb-6">
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" />
 
       {/* Header */}
-      <View className="h-11 px-4 justify-center">
-        <TouchableOpacity 
-          className="p-1"
-          onPress={handleBack}
-        >
+      <View style={styles.header}>
+        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
           <Ionicons name="chevron-back" size={28} color="#2F5639" />
         </TouchableOpacity>
       </View>
 
-      {/* Drawing canvas */}
-      <View className="flex-1" {...drawing.touchHandlers}>
-        <Svg width="100%" height="100%">
-          <G>
-            {drawing.paths.map(p => (
-              <Path
-                key={p.id}
-                d={p.d}
-                stroke={p.color}
-                strokeWidth={p.width}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                strokeOpacity={p.opacity ?? 1}
-              />
-            ))}
-            {drawing.currentPath && (
-              <Path
-                d={drawing.currentPath.d}
-                stroke={drawing.currentPath.color}
-                strokeWidth={drawing.currentPath.width}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                strokeOpacity={drawing.currentPath.opacity ?? 1}
-              />
-            )}
-          </G>
-        </Svg>
-      </View>
+      <TouchableWithoutFeedback
+        onPress={() => {
+          if (activeTool === 'text') {
+            dismissKeyboard();
+          }
+        }}
+        onLongPress={(e) => {
+          if (activeTool === 'text') {
+            const { locationX, locationY } = e.nativeEvent;
+            addTextBox('Edit text', locationX, locationY);
+          }
+        }}
+        delayLongPress={100} // delay for long press to avoid accidental text box creation
+      >
+        <View style={styles.canvas} onStartShouldSetResponder={() => activeTool === 'text'}>
+          {/* SVG Drawing Canvas */}
+          <View style={styles.canvas} {...(activeTool === 'draw' ? drawing.touchHandlers : {})}>
+            <Svg width="100%" height="100%">
+              <G>
+                {drawing.paths.map(p => (
+                  <Path
+                    key={p.id}
+                    d={p.d}
+                    stroke={p.color}
+                    strokeWidth={p.width}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                    strokeOpacity={p.opacity ?? 1}
+                  />
+                ))}
+                {drawing.currentPath && (
+                  <Path
+                    d={drawing.currentPath.d}
+                    stroke={drawing.currentPath.color}
+                    strokeWidth={drawing.currentPath.width}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                    strokeOpacity={drawing.currentPath.opacity ?? 1}
+                  />
+                )}
+              </G>
+            </Svg>
+          </View>
 
+          {/* Overlay Draggable TextBoxes (absolute layer above canvas) */}
+          {textBoxes.map((box) => (
+            <Draggable
+              key={box.id}
+              x={box.x}
+              y={box.y}
+              onDrag={() => {}}
+              // eslint-disable-next-line node/handle-callback-err
+              onDragRelease={(e, gestureState) => {
+                handleDragRelease(box.id, gestureState.dx + box.x, gestureState.dy + box.y);
+              }}
+              disabled={activeTool === 'draw'}
+              onRelease={() => {}}
+              renderColor="transparent"
+              renderSize={100} // prevent default circle
+              shouldReverse={false}>
+              {box.editing ? (
+                <TextInput
+                  style={{
+                    fontSize: 16,
+                  }}
+                  value={box.text}
+                  onChangeText={(newText) => updateText(box.id, newText)}
+                  onBlur={() => toggleEdit(box.id)}
+                  autoFocus
+                />
+              ) : (
+                <Text style={{ fontSize: 16 }} onPress={() => toggleEdit(box.id)}>
+                  {box.text}
+                </Text>
+              )}
+            </Draggable>
+          ))}
+        </View>
+      </TouchableWithoutFeedback>
+
+      {/* Sidebar with tools */}
       {renderSidebar()}
       {renderDrawToolsPopup()}
+
 
       {/* Color picker modal */}
       <Modal
@@ -453,13 +530,13 @@ const JournalDrawScreen = () => {
         onRequestClose={() => setShowColorPicker(false)}
       >
         <TouchableOpacity
-          className="flex-1 bg-black bg-opacity-50 justify-center items-center"
+          style={styles.modalOverlay}
           activeOpacity={1}
           onPress={() => setShowColorPicker(false)}
         >
-          <View className="w-11/12 max-w-md">
-            <View className="bg-white rounded-3xl p-6 shadow-lg">
-              <Text className="text-lg font-medium text-center mb-4">Select a Color</Text>
+          <View style={styles.modalContent}>
+            <View style={styles.colorPickerModal}>
+              <Text style={styles.colorPickerTitle}>Select a Color</Text>
               <ColorWheelPicker />
             </View>
           </View>
@@ -468,21 +545,213 @@ const JournalDrawScreen = () => {
 
       {/* Save button */}
       <TouchableOpacity 
-        className="absolute bottom-6 right-4 bg-[#2F5639] w-14 h-14 rounded-full items-center justify-center shadow-lg z-20"
+        style={styles.saveButton} 
         onPress={() => saveDrawing(false)}
       >
         <Ionicons name="checkmark" size={32} color="#fff" />
-      </TouchableOpacity>
-
-      {/* Calendar button */}
-      <TouchableOpacity 
-        className="absolute bottom-6 left-4 bg-[#749a60] w-14 h-14 rounded-full items-center justify-center shadow-lg z-20"
-        onPress={() => router.push('/screens/CalendarComponent')}
-      >
-        <Ionicons name="calendar" size={28} color="#fff" />
       </TouchableOpacity>
     </SafeAreaView>
   );
 };
 
 export default JournalDrawScreen;
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+    paddingBottom: 24,        // ensure save button is visible above bottom inset
+  },
+  header: {
+    height: 44,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+  },
+  backButton: {
+    padding: 4,
+  },
+  canvas: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
+  sidebar: {
+    position: 'absolute',
+    right: 8,
+    top: '50%',  
+    transform: [{ translateY: -70 }],
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 4,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    zIndex: 10,
+  },
+  toolButton: {
+    padding: 12,
+    marginBottom: 12,
+    borderRadius: 24,
+  },
+  activeTool: {
+    backgroundColor: '#E6F4EA',
+  },
+  popup: {
+    position: 'absolute',
+    right: 80,
+    top: height * 0.25,
+    width: 256,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    zIndex: 10,
+  },
+  row: {
+    flexDirection: 'row',
+    marginBottom: 16,
+    alignItems: 'center',
+  },
+  justifyBetween: {
+    justifyContent: 'space-between',
+  },
+  modeButton: {
+    padding: 8,
+    borderRadius: 20,
+    marginHorizontal: 4,
+  },
+  activeMode: {
+    backgroundColor: '#E6F4EA',
+  },
+  colorSwatch: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    margin: 4,
+    borderWidth: 2,
+    borderColor: '#DDD',
+  },
+  colorActive: {
+    borderColor: '#3B82F6',
+  },
+  addColor: {
+    backgroundColor: '#FFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  widthButton: {
+    padding: 4,
+    marginHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  undoButton: {
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: '#FFF',
+    borderWidth: 1,
+    borderColor: '#EEE',
+  },
+  saveButton: {
+    position: 'absolute',
+    bottom: 24,
+    right: 16,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#2F5639',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    zIndex: 20,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    width: '90%',
+    maxWidth: 340,
+  },
+  colorPickerModal: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  colorPickerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  colorWheelContainer: {
+    alignItems: 'center',
+  },
+  wheelContainer: {
+    width: 240,
+    height: 240,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginVertical: 10,
+    borderRadius: 120,
+    overflow: 'hidden',
+  },
+  colorPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 15,
+  },
+  selectedColorPreview: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    marginRight: 10,
+  },
+  colorHexText: {
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  colorPickerButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginTop: 10,
+  },
+  colorButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginHorizontal: 5,
+    alignItems: 'center',
+  },
+  cancelButton: {
+    backgroundColor: '#f0f0f0',
+  },
+  cancelButtonText: {
+    color: '#333',
+    fontWeight: 'bold',
+  },
+  addButton: {
+    backgroundColor: '#2F5639',
+  },
+  addButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+});
