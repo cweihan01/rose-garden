@@ -1,8 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Eraser from 'assets/eraser.svg';
-import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
+import { useRouter } from 'expo-router';
+import useDrawing from 'hooks/useDrawing';
+import { TextBox, useTextBoxes } from 'hooks/useTextBoxes';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -15,14 +17,13 @@ import {
   PanResponder,
   Image,
   StyleSheet,
-  ScrollView,
   FlatList,
   Animated,
   TextInput,
   Text,
   TouchableWithoutFeedback,
-  Touchable,
 } from 'react-native';
+import Draggable from 'react-native-draggable';
 import {
   PanGestureHandler,
   PinchGestureHandler,
@@ -30,12 +31,15 @@ import {
   State,
   GestureHandlerRootView,
 } from 'react-native-gesture-handler';
-import Svg, { Path, G, Circle, Defs, RadialGradient, Stop, Image as SvgImage } from 'react-native-svg';
-import useDrawing from 'hooks/useDrawing';
-import { useRouter } from 'expo-router';
-import { useTextBoxes } from 'hooks/useTextBoxes';
-import Draggable from 'react-native-draggable';
-
+import Svg, {
+  Path,
+  G,
+  Circle,
+  Defs,
+  RadialGradient,
+  Stop,
+  Image as SvgImage,
+} from 'react-native-svg';
 
 // Get screen dimensions
 const { width, height } = Dimensions.get('window');
@@ -50,8 +54,12 @@ const JournalDrawScreen = () => {
   const drawing = useDrawing({
     defaultColor: '#000000',
     defaultWidth: 3,
-    defaultMode: 'pen'
+    defaultMode: 'pen',
   });
+
+  // Initialize text boxes hook
+  const { textBoxes, addTextBox, updateText, handleDrag, toggleEdit, dismissKeyboard } =
+    useTextBoxes();
 
   // UI state
   const [activeTool, setActiveTool] = useState<string>('draw');
@@ -63,18 +71,18 @@ const JournalDrawScreen = () => {
   const [showGallery, setShowGallery] = useState<boolean>(false);
   const [galleryImages, setGalleryImages] = useState<MediaLibrary.Asset[]>([]);
   const [selectedImages, setSelectedImages] = useState<string[]>([]);
-  
+
   // Gesture references for the selected image
   const panRef = useRef(null);
   const rotationRef = useRef(null);
   const pinchRef = useRef(null);
-  
+
   // Animated values for gestures
   const translateX = useRef(new Animated.Value(0)).current;
   const translateY = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(1)).current;
   const rotate = useRef(new Animated.Value(0)).current;
-  
+
   // Last offset values for continuous gesture updates
   const lastOffset = useRef({ x: 0, y: 0, scale: 1, rotation: 0 });
 
@@ -119,33 +127,29 @@ const JournalDrawScreen = () => {
 
   const handleBack = () => {
     if (hasUnsavedChanges) {
-      Alert.alert(
-        'Unsaved Changes',
-        'Do you want to save your drawing before leaving?',
-        [
-          { text: 'Discard', onPress: () => router.back() },
-          { text: 'Save', onPress: () => saveDrawing(true) }
-        ]
-      );
+      Alert.alert('Unsaved Changes', 'Do you want to save your drawing before leaving?', [
+        { text: 'Discard', onPress: () => router.back() },
+        { text: 'Save', onPress: () => saveDrawing(true) },
+      ]);
     } else {
       router.back();
     }
   };
-  
+
   const saveDrawing = async (goBack = false) => {
     try {
       // Save the drawing data
       await AsyncStorage.setItem(
         `drawing_${entryId}`,
-        JSON.stringify({ 
-          paths: drawing.paths, 
+        JSON.stringify({
+          paths: drawing.paths,
           images: drawing.images,
-          lastModified: Date.now() 
+          lastModified: Date.now(),
         })
       );
-  
+
       setHasUnsavedChanges(false);
-  
+
       if (goBack) {
         router.back();
       } else {
@@ -162,60 +166,56 @@ const JournalDrawScreen = () => {
     [{ nativeEvent: { translationX: translateX, translationY: translateY } }],
     { useNativeDriver: true }
   );
-  
+
   // Handle rotation gesture for selected image
-  const onRotateGestureEvent = Animated.event(
-    [{ nativeEvent: { rotation: rotate } }],
-    { useNativeDriver: true }
-  );
-  
+  const onRotateGestureEvent = Animated.event([{ nativeEvent: { rotation: rotate } }], {
+    useNativeDriver: true,
+  });
+
   // Handle pinch gesture for selected image
-  const onPinchGestureEvent = Animated.event(
-    [{ nativeEvent: { scale: scale } }],
-    { useNativeDriver: true }
-  );
-  
+  const onPinchGestureEvent = Animated.event([{ nativeEvent: { scale } }], {
+    useNativeDriver: true,
+  });
+
   // Handle gesture state changes
-  const onGestureStateChange = (event, gestureType) => {
+  const onGestureStateChange = (event: any, gestureType: string) => {
     if (event.nativeEvent.oldState === State.ACTIVE) {
       // Update the offset values when the gesture ends
       if (drawing.selectedImageId) {
-        const imageToUpdate = drawing.images.find(img => img.id === drawing.selectedImageId);
-        
+        const imageToUpdate = drawing.images.find((img) => img.id === drawing.selectedImageId);
+
         if (imageToUpdate) {
           let updatedProps = {};
-          
+
           if (gestureType === 'pan') {
             lastOffset.current.x += event.nativeEvent.translationX;
             lastOffset.current.y += event.nativeEvent.translationY;
             translateX.setValue(0);
             translateY.setValue(0);
-            updatedProps = { 
+            updatedProps = {
               x: imageToUpdate.x + event.nativeEvent.translationX,
-              y: imageToUpdate.y + event.nativeEvent.translationY
+              y: imageToUpdate.y + event.nativeEvent.translationY,
             };
-          } 
-          else if (gestureType === 'rotate') {
+          } else if (gestureType === 'rotate') {
             lastOffset.current.rotation += event.nativeEvent.rotation;
             rotate.setValue(0);
-            updatedProps = { 
-              rotation: imageToUpdate.rotation + event.nativeEvent.rotation
+            updatedProps = {
+              rotation: imageToUpdate.rotation + event.nativeEvent.rotation,
             };
-          } 
-          else if (gestureType === 'pinch') {
+          } else if (gestureType === 'pinch') {
             lastOffset.current.scale *= event.nativeEvent.scale;
             scale.setValue(1);
-            updatedProps = { 
-              scale: imageToUpdate.scale * event.nativeEvent.scale 
+            updatedProps = {
+              scale: imageToUpdate.scale * event.nativeEvent.scale,
             };
           }
-          
+
           drawing.updateImage(imageToUpdate.id, updatedProps);
         }
       }
     }
   };
-  
+
   // Load camera roll images
   const loadGalleryImages = async () => {
     try {
@@ -231,7 +231,7 @@ const JournalDrawScreen = () => {
         mediaType: 'photo',
         sortBy: ['creationTime'],
       });
-      
+
       setGalleryImages(assets);
       setShowGallery(true);
     } catch (err) {
@@ -240,50 +240,58 @@ const JournalDrawScreen = () => {
     }
   };
 
+  const changeDrawMode = (mode: string) => {
+    drawing.setDrawMode(mode);
+  };
+
   // Select image and add it to the canvas
   const handleSelectImage = async (image: MediaLibrary.Asset) => {
     try {
       // Get the image info
       const assetInfo = await MediaLibrary.getAssetInfoAsync(image.id);
       const imageUri = assetInfo.localUri || image.uri;
-      
+
       if (imageUri) {
         // Get the image dimensions to calculate aspect ratio
-        Image.getSize(imageUri, (imgWidth, imgHeight) => {
-          // Calculate the size to fit on canvas while maintaining aspect ratio
-          const maxSize = Math.min(width, height) * 0.5;  // Max 50% of screen dimension
-          const aspectRatio = imgWidth / imgHeight;
-          
-          let displayWidth, displayHeight;
-          
-          if (aspectRatio > 1) {
-            // Width is larger than height
-            displayWidth = maxSize;
-            displayHeight = maxSize / aspectRatio;
-          } else {
-            // Height is larger than or equal to width
-            displayHeight = maxSize;
-            displayWidth = maxSize * aspectRatio;
+        Image.getSize(
+          imageUri,
+          (imgWidth, imgHeight) => {
+            // Calculate the size to fit on canvas while maintaining aspect ratio
+            const maxSize = Math.min(width, height) * 0.5; // Max 50% of screen dimension
+            const aspectRatio = imgWidth / imgHeight;
+
+            let displayWidth, displayHeight;
+
+            if (aspectRatio > 1) {
+              // Width is larger than height
+              displayWidth = maxSize;
+              displayHeight = maxSize / aspectRatio;
+            } else {
+              // Height is larger than or equal to width
+              displayHeight = maxSize;
+              displayWidth = maxSize * aspectRatio;
+            }
+
+            // Place in center of canvas
+            const x = (width - displayWidth) / 2;
+            const y = (height - displayHeight) / 2;
+
+            // Add image to drawing
+            drawing.addImage(imageUri, x, y, displayWidth, displayHeight);
+            setShowGallery(false);
+
+            // Clear animation values
+            translateX.setValue(0);
+            translateY.setValue(0);
+            scale.setValue(1);
+            rotate.setValue(0);
+            lastOffset.current = { x: 0, y: 0, scale: 1, rotation: 0 };
+          },
+          (error) => {
+            console.error('Error getting image size:', error);
+            Alert.alert('Error', 'Failed to process the selected image.');
           }
-          
-          // Place in center of canvas
-          const x = (width - displayWidth) / 2;
-          const y = (height - displayHeight) / 2;
-          
-          // Add image to drawing
-          drawing.addImage(imageUri, x, y, displayWidth, displayHeight);
-          setShowGallery(false);
-          
-          // Clear animation values
-          translateX.setValue(0);
-          translateY.setValue(0);
-          scale.setValue(1);
-          rotate.setValue(0);
-          lastOffset.current = { x: 0, y: 0, scale: 1, rotation: 0 };
-        }, (error) => {
-          console.error('Error getting image size:', error);
-          Alert.alert('Error', 'Failed to process the selected image.');
-        });
+        );
       } else {
         Alert.alert('Error', 'Unable to access the selected image.');
       }
@@ -301,38 +309,64 @@ const JournalDrawScreen = () => {
     drawing.setStrokeColor(color);
     setShowColorPicker(false);
   };
-  
+
   // Convert HSV to RGB
   const HSVtoRGB = (h: number, s: number, v: number) => {
-    let r = 0, g = 0, b = 0;
-    
+    let r = 0,
+      g = 0,
+      b = 0;
+
     const i = Math.floor(h * 6);
     const f = h * 6 - i;
     const p = v * (1 - s);
     const q = v * (1 - f * s);
     const t = v * (1 - (1 - f) * s);
-    
+
     switch (i % 6) {
-      case 0: r = v; g = t; b = p; break;
-      case 1: r = q; g = v; b = p; break;
-      case 2: r = p; g = v; b = t; break;
-      case 3: r = p; g = q; b = v; break;
-      case 4: r = t; g = p; b = v; break;
-      case 5: r = v; g = p; b = q; break;
+      case 0:
+        r = v;
+        g = t;
+        b = p;
+        break;
+      case 1:
+        r = q;
+        g = v;
+        b = p;
+        break;
+      case 2:
+        r = p;
+        g = v;
+        b = t;
+        break;
+      case 3:
+        r = p;
+        g = q;
+        b = v;
+        break;
+      case 4:
+        r = t;
+        g = p;
+        b = v;
+        break;
+      case 5:
+        r = v;
+        g = p;
+        b = q;
+        break;
     }
-    
+
     return {
       r: Math.round(r * 255),
       g: Math.round(g * 255),
-      b: Math.round(b * 255)
+      b: Math.round(b * 255),
     };
   };
 
   // Convert RGB to Hex
   const RGBtoHex = (r: number, g: number, b: number) => {
-    return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   };
-  
+
   // Color wheel picker component
   const ColorWheelPicker = () => {
     const wheelSize = 240;
@@ -340,65 +374,65 @@ const JournalDrawScreen = () => {
     const centerY = wheelSize / 2;
     const radius = wheelSize / 2 - 10;
     const [pickerColor, setPickerColor] = useState(selectedColor);
-    
+
     const panResponder = PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: handleTouch,
       onPanResponderMove: handleTouch,
     });
-    
+
     function handleTouch(evt: any) {
       const { locationX, locationY } = evt.nativeEvent;
-      
+
       // Calculate position relative to wheel center
       const dx = locationX - centerX;
       const dy = locationY - centerY;
-      
+
       // Calculate distance from center (for saturation)
       const distance = Math.sqrt(dx * dx + dy * dy);
-      
+
       if (distance <= radius) {
         // Calculate angle (for hue) - with correct orientation
-        let angle = Math.atan2(dy, dx);
+        const angle = Math.atan2(dy, dx);
         // Convert to degrees (0-360) and rotate by 90 degrees to align colors properly
-        let hue = ((angle * 180 / Math.PI) + 360) % 360 / 360;
-        
+        const hue = (((angle * 180) / Math.PI + 360) % 360) / 360;
+
         // Calculate saturation (0 at center, 1 at edge)
         const saturation = Math.min(1, distance / radius);
-        
+
         // Always use full brightness/value
         const value = 1;
-        
+
         // Convert HSV to RGB
         const rgb = HSVtoRGB(hue, saturation, value);
-        
+
         // Convert RGB to hex
         const hex = RGBtoHex(rgb.r, rgb.g, rgb.b);
-        
+
         setPickerColor(hex);
         setSelectedColor(hex);
       }
     }
-    
+
     // Generate color wheel segments
     const segments = [];
     const segmentCount = 36; // More segments for smoother gradient
-    
+
     for (let i = 0; i < segmentCount; i++) {
       const startAngle = (i / segmentCount) * 2 * Math.PI;
       const endAngle = ((i + 1) / segmentCount) * 2 * Math.PI;
-      
+
       const startX = centerX + radius * Math.cos(startAngle);
       const startY = centerY + radius * Math.sin(startAngle);
       const endX = centerX + radius * Math.cos(endAngle);
       const endY = centerY + radius * Math.sin(endAngle);
-      
+
       // Calculate color for this segment
       const hue = i / segmentCount;
       const rgb = HSVtoRGB(hue, 1, 1);
       const color = RGBtoHex(rgb.r, rgb.g, rgb.b);
-      
+
       segments.push(
         <Path
           key={i}
@@ -407,32 +441,17 @@ const JournalDrawScreen = () => {
         />
       );
     }
-    
+
     return (
       <View style={styles.colorWheelContainer}>
         {/* Color wheel */}
-        <View 
-          style={styles.wheelContainer}
-          {...panResponder.panHandlers}
-        >
+        <View style={styles.wheelContainer} {...panResponder.panHandlers}>
           <Svg height={wheelSize} width={wheelSize} viewBox={`0 0 ${wheelSize} ${wheelSize}`}>
             <G>
               {segments}
-              <Circle
-                cx={centerX}
-                cy={centerY}
-                r={radius}
-                fill="url(#saturationGradient)"
-              />
+              <Circle cx={centerX} cy={centerY} r={radius} fill="url(#saturationGradient)" />
               <Defs>
-                <RadialGradient
-                  id="saturationGradient"
-                  cx="50%"
-                  cy="50%"
-                  r="50%"
-                  fx="50%"
-                  fy="50%"
-                >
+                <RadialGradient id="saturationGradient" cx="50%" cy="50%" r="50%" fx="50%" fy="50%">
                   <Stop offset="0%" stopColor="white" stopOpacity="1" />
                   <Stop offset="100%" stopColor="white" stopOpacity="0" />
                 </RadialGradient>
@@ -450,25 +469,23 @@ const JournalDrawScreen = () => {
         <View style={styles.colorPickerButtons}>
           <TouchableOpacity
             style={[styles.colorButton, styles.cancelButton]}
-            onPress={() => setShowColorPicker(false)}
-          >
+            onPress={() => setShowColorPicker(false)}>
             <Text style={styles.cancelButtonText}>Cancel</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.colorButton, styles.addButton]}
-            onPress={() => addNewColor(pickerColor)}
-          >
+            onPress={() => addNewColor(pickerColor)}>
             <Text style={styles.addButtonText}>Add Color</Text>
           </TouchableOpacity>
         </View>
       </View>
     );
   };
-  
+
   // Sidebar styled to fill vertical space and center its children
   const renderSidebar = () => (
     <View style={styles.sidebar}>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={[styles.toolButton, activeTool === 'draw' && styles.activeTool]}
         onPress={() => {
           setActiveTool('draw');
@@ -476,7 +493,7 @@ const JournalDrawScreen = () => {
         }}>
         <Ionicons name="brush" size={24} color="#2F5639" />
       </TouchableOpacity>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.toolButton}
         onPress={() => {
           setActiveTool('gallery');
@@ -490,11 +507,10 @@ const JournalDrawScreen = () => {
         onPress={() => {
           setActiveTool('text');
           setShowDrawTools(false);
-        }}
-      >
+        }}>
         <Ionicons name="text" size={24} color="#2F5639" />
       </TouchableOpacity>
-      <TouchableOpacity 
+      <TouchableOpacity
         style={styles.toolButton}
         onPress={() => {
           setActiveTool('more');
@@ -511,15 +527,11 @@ const JournalDrawScreen = () => {
       <View style={styles.popup}>
         {/* Modes */}
         <View style={styles.row}>
-          {['pen','highlighter','eraser'].map((m) => (
+          {['pen', 'highlighter', 'eraser'].map((m) => (
             <TouchableOpacity
               key={m}
-              style={[
-                styles.modeButton,
-                drawing.drawMode === m && styles.activeMode
-              ]}
-              onPress={() => changeDrawMode(m)}
-            >
+              style={[styles.modeButton, drawing.drawMode === m && styles.activeMode]}
+              onPress={() => changeDrawMode(m)}>
               {m === 'pen' && <Ionicons name="pencil" size={20} color="#2F5639" />}
               {m === 'highlighter' && <Ionicons name="brush" size={20} color="#2F5639" />}
               {m === 'eraser' && <Eraser width={20} height={20} fill="#2F5639" />}
@@ -529,21 +541,20 @@ const JournalDrawScreen = () => {
 
         {/* Colors */}
         <View style={[styles.row, { flexWrap: 'wrap' }]}>
-          {colors.map(c => (
+          {colors.map((c) => (
             <TouchableOpacity
               key={c}
               style={[
                 styles.colorSwatch,
                 { backgroundColor: c },
-                drawing.strokeColor === c && styles.colorActive
+                drawing.strokeColor === c && styles.colorActive,
               ]}
               onPress={() => drawing.setStrokeColor(c)}
             />
           ))}
-          <TouchableOpacity 
+          <TouchableOpacity
             style={[styles.colorSwatch, styles.addColor]}
-            onPress={() => setShowColorPicker(true)}
-          >
+            onPress={() => setShowColorPicker(true)}>
             <Text style={{ fontSize: 20 }}>+</Text>
           </TouchableOpacity>
         </View>
@@ -551,16 +562,14 @@ const JournalDrawScreen = () => {
         {/* Widths + undo */}
         <View style={[styles.row, styles.justifyBetween]}>
           <View style={styles.row}>
-            {widths.map(w => (
+            {widths.map((w) => (
               <TouchableOpacity
                 key={w}
-                style={[
-                  styles.widthButton,
-                  drawing.strokeWidth === w && styles.activeMode
-                ]}
-                onPress={() => drawing.setStrokeWidth(w)}
-              >
-                <View style={{ width: w, height: w, backgroundColor: '#000', borderRadius: w/2 }} />
+                style={[styles.widthButton, drawing.strokeWidth === w && styles.activeMode]}
+                onPress={() => drawing.setStrokeWidth(w)}>
+                <View
+                  style={{ width: w, height: w, backgroundColor: '#000', borderRadius: w / 2 }}
+                />
               </TouchableOpacity>
             ))}
           </View>
@@ -574,27 +583,26 @@ const JournalDrawScreen = () => {
 
   const renderGalleryPopup = () => {
     if (!showGallery) return null;
-    
+
     return (
       <View style={styles.galleryPopup}>
         {/* Arrow pointing to the gallery button */}
         <View style={styles.galleryArrow}>
           <View style={styles.galleryArrowInner} />
         </View>
-        
+
         {/* Main camera roll container */}
         <View style={styles.galleryContainer}>
           {/* Header */}
           <View style={styles.galleryHeader}>
             <Text style={styles.galleryTitle}>Camera Roll</Text>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.galleryCloseButton}
-              onPress={() => setShowGallery(false)}
-            >
+              onPress={() => setShowGallery(false)}>
               <Ionicons name="close" size={20} color="#D9E7D0" />
             </TouchableOpacity>
           </View>
-          
+
           {/* Grid of images */}
           <View style={styles.galleryGrid}>
             <FlatList
@@ -602,13 +610,12 @@ const JournalDrawScreen = () => {
               numColumns={3}
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => (
-                <TouchableOpacity 
+                <TouchableOpacity
                   style={styles.galleryImageContainer}
-                  onPress={() => handleSelectImage(item)}
-                >
+                  onPress={() => handleSelectImage(item)}>
                   {item.uri ? (
-                    <Image 
-                      source={{ uri: item.uri }} 
+                    <Image
+                      source={{ uri: item.uri }}
                       style={styles.galleryImage}
                       resizeMode="cover"
                     />
@@ -621,12 +628,11 @@ const JournalDrawScreen = () => {
                 <View style={styles.galleryEmptyContainer}>
                   {/* Grid of empty boxes (3x4)*/}
                   <View style={styles.galleryEmptyGrid}>
-                    {Array(12).fill(0).map((_, index) => (
-                      <View 
-                        key={index}
-                        style={styles.galleryEmptyBox}
-                      />
-                    ))}
+                    {Array(12)
+                      .fill(0)
+                      .map((_, index) => (
+                        <View key={index} style={styles.galleryEmptyBox} />
+                      ))}
                   </View>
                 </View>
               }
@@ -642,173 +648,194 @@ const JournalDrawScreen = () => {
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle="dark-content" />
 
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-          <Ionicons name="chevron-back" size={28} color="#2F5639" />
-        </TouchableOpacity>
-      </View>
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+            <Ionicons name="chevron-back" size={28} color="#2F5639" />
+          </TouchableOpacity>
+        </View>
 
-        {/* Drawing canvas with nested gesture handlers */}
-        <View style={styles.canvas}>
-          {/* SVG for paths */}
-          <Svg width="100%" height="100%" {...(!drawing.selectedImageId ? drawing.touchHandlers : {})}>
-            <G>
-              {drawing.paths.map(p => (
-                <Path
-                  key={p.id}
-                  d={p.d}
-                  stroke={p.color}
-                  strokeWidth={p.width}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                  strokeOpacity={p.opacity ?? 1}
-                />
-              ))}
-              {drawing.currentPath && (
-                <Path
-                  d={drawing.currentPath.d}
-                  stroke={drawing.currentPath.color}
-                  strokeWidth={drawing.currentPath.width}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  fill="none"
-                  strokeOpacity={drawing.currentPath.opacity ?? 1}
-                />
-              )}
-            </G>
-          </Svg>
-          
-          {/* Images with gesture handling */}
-          {drawing.images.map((img) => (
-            <View
-              key={img.id}
-              style={[
-                styles.imageContainer,
-                {
-                  position: 'absolute',
-                  top: img.y,
-                  left: img.x,
-                  width: img.width,
-                  height: img.height,
-                  zIndex: img.zIndex,
-                  borderWidth: drawing.selectedImageId === img.id ? 2 : 0,
-                  borderColor: '#2F5639',
-                  borderStyle: 'dashed',
-                }
-              ]}
-            >
-              {drawing.selectedImageId === img.id ? (
-                <RotationGestureHandler
-                  ref={rotationRef}
-                  onGestureEvent={onRotateGestureEvent}
-                  onHandlerStateChange={(event) => onGestureStateChange(event, 'rotate')}
-                >
-                  <Animated.View style={{ flex: 1 }}>
-                    <PinchGestureHandler
-                      ref={pinchRef}
-                      onGestureEvent={onPinchGestureEvent}
-                      onHandlerStateChange={(event) => onGestureStateChange(event, 'pinch')}
-                    >
-                      <Animated.View style={{ flex: 1 }}>
-                        <PanGestureHandler
-                          ref={panRef}
-                          onGestureEvent={onPanGestureEvent}
-                          onHandlerStateChange={(event) => onGestureStateChange(event, 'pan')}
-                        >
-                          <Animated.View
-                            style={{
-                              flex: 1,
-                              transform: [
-                                { translateX: translateX },
-                                { translateY: translateY },
-                                { rotate: rotate.interpolate({
-                                  inputRange: [-Math.PI, Math.PI],
-                                  outputRange: [`${-Math.PI}rad`, `${Math.PI}rad`]
-                                })},
-                                { scale: scale }
-                              ]
-                            }}
-                          >
-                            <Image
-                              source={{ uri: img.uri }}
-                              style={{ width: '100%', height: '100%', transform: [{ rotate: `${img.rotation}rad` }, { scale: img.scale }] }}
-                              resizeMode="contain"
-                            />
-                          </Animated.View>
-                        </PanGestureHandler>
-                      </Animated.View>
-                    </PinchGestureHandler>
-                  </Animated.View>
-                </RotationGestureHandler>
-              ) : (
-                <TouchableOpacity
-                  style={{ width: '100%', height: '100%' }}
-                  onPress={() => drawing.selectImage(img.id)}
-                >
-                  <Image
-                    source={{ uri: img.uri }}
-                    style={{ width: '100%', height: '100%', transform: [{ rotate: `${img.rotation}rad` }, { scale: img.scale }] }}
-                    resizeMode="contain"
+        <TouchableWithoutFeedback
+          onPress={() => {
+            if (activeTool === 'text') {
+              dismissKeyboard();
+            }
+          }}
+          onLongPress={(e) => {
+            if (activeTool === 'text') {
+              const { locationX, locationY } = e.nativeEvent;
+              addTextBox('Edit text', locationX, locationY);
+            }
+          }}
+          delayLongPress={100} // delay for long press to avoid accidental text box creation
+        >
+          {/* Drawing canvas with nested gesture handlers */}
+          <View style={styles.canvas}>
+            {/* SVG for paths */}
+            <Svg
+              width="100%"
+              height="100%"
+              {...(!drawing.selectedImageId ? drawing.touchHandlers : {})}>
+              <G>
+                {drawing.paths.map((p) => (
+                  <Path
+                    key={p.id}
+                    d={p.d}
+                    stroke={p.color}
+                    strokeWidth={p.width}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                    strokeOpacity={p.opacity ?? 1}
                   />
-                </TouchableOpacity>
-              )}
-            </View>
-          ))}
-        </View>
+                ))}
+                {drawing.currentPath && (
+                  <Path
+                    d={drawing.currentPath.d}
+                    stroke={drawing.currentPath.color}
+                    strokeWidth={drawing.currentPath.width}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                    strokeOpacity={drawing.currentPath.opacity ?? 1}
+                  />
+                )}
+              </G>
+            </Svg>
 
-          {/* Overlay Draggable TextBoxes (absolute layer above canvas) */}
-          {textBoxes.map((box) => (
-            <Draggable
-              key={box.id}
-              x={box.x}
-              y={box.y}
-              onDrag={(e, gestureState) => {
-                handleDrag(box.id, gestureState.dx + box.x, gestureState.dy + box.y);
-              }}
-              disabled={activeTool === 'draw'}
-              onRelease={() => {}}
-              renderColor="transparent"
-              renderSize={100} // prevent default circle
-              shouldReverse={false}>
-              {box.editing ? (
-                <TextInput
-                  style={{
-                    fontSize: 16,
-                  }}
-                  value={box.text}
-                  onChangeText={(newText) => updateText(box.id, newText)}
-                  onBlur={() => toggleEdit(box.id)}
-                  autoFocus
-                />
-              ) : (
-                <Text style={{ fontSize: 16 }} onPress={() => toggleEdit(box.id)}>
-                  {box.text}
-                </Text>
-              )}
-            </Draggable>
-          ))}
-        </View>
-      </TouchableWithoutFeedback>
+            {/* Images with gesture handling */}
+            {drawing.images.map((img) => (
+              <View
+                key={img.id}
+                style={[
+                  styles.imageContainer,
+                  {
+                    position: 'absolute',
+                    top: img.y,
+                    left: img.x,
+                    width: img.width,
+                    height: img.height,
+                    zIndex: img.zIndex,
+                    borderWidth: drawing.selectedImageId === img.id ? 2 : 0,
+                    borderColor: '#2F5639',
+                    borderStyle: 'dashed',
+                  },
+                ]}>
+                {drawing.selectedImageId === img.id ? (
+                  <RotationGestureHandler
+                    ref={rotationRef}
+                    onGestureEvent={onRotateGestureEvent}
+                    onHandlerStateChange={(event) => onGestureStateChange(event, 'rotate')}>
+                    <Animated.View style={{ flex: 1 }}>
+                      <PinchGestureHandler
+                        ref={pinchRef}
+                        onGestureEvent={onPinchGestureEvent}
+                        onHandlerStateChange={(event) => onGestureStateChange(event, 'pinch')}>
+                        <Animated.View style={{ flex: 1 }}>
+                          <PanGestureHandler
+                            ref={panRef}
+                            onGestureEvent={onPanGestureEvent}
+                            onHandlerStateChange={(event) => onGestureStateChange(event, 'pan')}>
+                            <Animated.View
+                              style={{
+                                flex: 1,
+                                transform: [
+                                  { translateX },
+                                  { translateY },
+                                  {
+                                    rotate: rotate.interpolate({
+                                      inputRange: [-Math.PI, Math.PI],
+                                      outputRange: [`${-Math.PI}rad`, `${Math.PI}rad`],
+                                    }),
+                                  },
+                                  { scale },
+                                ],
+                              }}>
+                              <Image
+                                source={{ uri: img.uri }}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  transform: [
+                                    { rotate: `${img.rotation}rad` },
+                                    { scale: img.scale },
+                                  ],
+                                }}
+                                resizeMode="contain"
+                              />
+                            </Animated.View>
+                          </PanGestureHandler>
+                        </Animated.View>
+                      </PinchGestureHandler>
+                    </Animated.View>
+                  </RotationGestureHandler>
+                ) : (
+                  <TouchableOpacity
+                    style={{ width: '100%', height: '100%' }}
+                    onPress={() => drawing.selectImage(img.id)}>
+                    <Image
+                      source={{ uri: img.uri }}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        transform: [{ rotate: `${img.rotation}rad` }, { scale: img.scale }],
+                      }}
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+                )}
+              </View>
+            ))}
 
-      {/* Sidebar with tools */}
-      {renderSidebar()}
-      {renderDrawToolsPopup()}
-      {renderGalleryPopup()}
+            {/* Overlay Draggable TextBoxes (absolute layer above canvas) */}
+            {textBoxes.map((box: TextBox) => (
+              <Draggable
+                key={box.id}
+                x={box.x}
+                y={box.y}
+                onDrag={(_e, gestureState) => {
+                  handleDrag(box.id, gestureState.dx + box.x, gestureState.dy + box.y);
+                }}
+                disabled={activeTool === 'draw'}
+                onRelease={() => {}}
+                renderColor="transparent"
+                renderSize={100} // prevent default circle
+                shouldReverse={false}>
+                {box.editing ? (
+                  <TextInput
+                    style={{
+                      fontSize: 16,
+                    }}
+                    value={box.text}
+                    onChangeText={(newText) => updateText(box.id, newText)}
+                    onBlur={() => toggleEdit(box.id)}
+                    autoFocus
+                  />
+                ) : (
+                  <Text style={{ fontSize: 16 }} onPress={() => toggleEdit(box.id)}>
+                    {box.text}
+                  </Text>
+                )}
+              </Draggable>
+            ))}
+          </View>
+        </TouchableWithoutFeedback>
+
+        {/* Sidebar with tools */}
+        {renderSidebar()}
+        {renderDrawToolsPopup()}
+        {renderGalleryPopup()}
 
         {/* Color picker modal */}
         <Modal
           visible={showColorPicker}
-          transparent={true}
+          transparent
           animationType="fade"
-          onRequestClose={() => setShowColorPicker(false)}
-        >
+          onRequestClose={() => setShowColorPicker(false)}>
           <TouchableOpacity
             style={styles.modalOverlay}
             activeOpacity={1}
-            onPress={() => setShowColorPicker(false)}
-          >
+            onPress={() => setShowColorPicker(false)}>
             <View style={styles.modalContent}>
               <View style={styles.colorPickerModal}>
                 <Text style={styles.colorPickerTitle}>Select a Color</Text>
@@ -819,10 +846,7 @@ const JournalDrawScreen = () => {
         </Modal>
 
         {/* Save button */}
-        <TouchableOpacity 
-          style={styles.saveButton} 
-          onPress={() => saveDrawing(false)}
-        >
+        <TouchableOpacity style={styles.saveButton} onPress={() => saveDrawing(false)}>
           <Ionicons name="checkmark" size={32} color="#fff" />
         </TouchableOpacity>
       </SafeAreaView>
@@ -836,7 +860,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',
-    paddingBottom: 24,        // ensure save button is visible above bottom inset
+    paddingBottom: 24, // ensure save button is visible above bottom inset
   },
   header: {
     height: 44,
@@ -853,7 +877,7 @@ const styles = StyleSheet.create({
   sidebar: {
     position: 'absolute',
     right: 8,
-    top: '50%',  
+    top: '50%',
     transform: [{ translateY: -70 }],
     backgroundColor: '#fff',
     borderRadius: 12,
