@@ -13,31 +13,61 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
-const applyResistance = (num: number, strength = 200) => {
-  'worklet'; // something about Reanimated and running on the UI thread
-  return num / (1 + Math.abs(num) / strength);
+const applyResistance = (num: number, boundary: number, strength = 1) => {
+  'worklet';
+  // distance beyond the boundary
+  const excess = num - boundary;
+  return boundary + excess / (1 + Math.abs(excess) * strength);
+};
+
+const getPanForScale = (
+  focalX: number,
+  focalY: number,
+  panX: number,
+  panY: number,
+  oldScale: number,
+  newScale: number
+) => {
+  'worklet';
+  // ok this is the brunt of it how to zoom on the focal (pinch) point
+  // the way the transformations are done that we pan first then scale.
+  // going backwards from screen space (focalX) -> canvas space (x),
+  // the focal point in canvas space: x = (focalX - oldPan) / oldScale.
+  // we want x to stay at the same screen space before and after the zoom
+  // so we set (oldScale)(x) + (oldPan) = (newScale)(x) + (newPan)
+  // and solve for newPan
+  // substitute x and we get the below equations!
+  const newPanX = focalX - (focalX - panX) * (newScale / oldScale);
+  const newPanY = focalY - (focalY - panY) * (newScale / oldScale);
+  return { newPanX, newPanY };
 };
 
 const GardenScreen = () => {
   const [flowers, setFlowers] = useState<PlantRow[]>([]);
-
-  useEffect(() => {
-    const fetchPlants = async () => {
-      const plants = await getPlants();
-      // sort by y so we draw in right z order
-      setFlowers(plants.sort((a, b) => a.y - b.y));
-    };
-    fetchPlants();
-  }, []);
-
   const { width, height } = useWindowDimensions();
+  const scale = useSharedValue(1);
   const panX = useSharedValue(0);
   const panY = useSharedValue(0);
-  const spring = { damping: 30, stiffness: 180 };
+  const initialScale = useSharedValue(1);
+  const initialPanX = useSharedValue(0);
+  const initialPanY = useSharedValue(0);
+  useEffect(() => {
+    getPlants().then((plants) => setFlowers(plants.sort((a, b) => a.y - b.y)));
+  }, []);
+
+  const minScale = 1;
+  const maxScale = 2;
+
   const panGesture = Gesture.Pan()
+    .onStart(() => {
+      initialPanX.value = panX.value;
+      initialPanY.value = panY.value;
+    })
     .onChange((e) => {
-      panX.value += e.changeX;
-      panY.value += e.changeY;
+      const newPanX = panX.value + e.changeX;
+      const newPanY = panY.value + e.changeY;
+      panX.value = newPanX;
+      panY.value = newPanY;
     })
     .onEnd((e) => {
       const deceleration = 0.994;
@@ -46,41 +76,81 @@ const GardenScreen = () => {
         velocity: e.velocityX,
         deceleration,
         velocityFactor,
+        clamp: [width * (1 - scale.value), 0],
+        rubberBandEffect: true,
+        rubberBandFactor: 2,
       });
       panY.value = withDecay({
         velocity: e.velocityY,
         deceleration,
         velocityFactor,
+        clamp: [height * (1 - scale.value), 0],
+        rubberBandEffect: true,
+        rubberBandFactor: 2,
       });
     });
 
-  const scale = useSharedValue(1);
+  // pinch to zoom!
+  const pinchGesture = Gesture.Pinch()
+    .onStart(() => {
+      initialScale.value = scale.value;
+    })
+    .onUpdate((e) => {
+      // actual zoom logic
+      // past max/min scale, apply resistance so it doesn't go too far over
+      const rawScale = e.scale * initialScale.value;
+      let newScale = rawScale;
+      if (rawScale > maxScale) {
+        newScale = applyResistance(rawScale, maxScale, 0.5);
+      } else if (rawScale < minScale) {
+        newScale = applyResistance(rawScale, minScale, 1);
+      }
+      const { newPanX, newPanY } = getPanForScale(
+        e.focalX,
+        e.focalY,
+        panX.value,
+        panY.value,
+        scale.value,
+        newScale
+      );
 
-  const minScale = 1;
-  const maxScale = 2;
-  // const focalX = useSharedValue(0);
-  // const focalY = useSharedValue(0);
-  const pinchGesture = Gesture.Pinch().onChange((e) => {
-    const focalX = e.focalX;
-    const focalY = e.focalY;
-    const nextScale = scale.value * e.scaleChange;
-    const dx = focalX - (focalX - panX.value) * (nextScale / scale.value);
-    const dy = focalY - (focalY - panY.value) * (nextScale / scale.value);
-
-    panX.value = dx;
-    panY.value = dy;
-    scale.value = nextScale;
-  });
-  // .onEnd(() => {
-  //   if (scale.value < minScale) {
-  //     scale.value = withSpring(minScale, spring);
-  //   } else if (scale.value > maxScale) {
-  //     scale.value = withSpring(maxScale, spring);
-  //   }
-  // });
+      panX.value = newPanX;
+      panY.value = newPanY;
+      scale.value = newScale;
+    })
+    .onEnd((e) => {
+      // handles zooming back to min/max scale
+      // need to pan too for zoom to look natural
+      const spring = {
+        damping: 30,
+        stiffness: 225,
+        // critical damping! damping = 2 * sqrt(stiffness * mass)
+        mass: 1,
+        restDisplacementThreshold: 0.005,
+        restSpeedThreshold: 0.005,
+      };
+      if (scale.value < minScale) {
+        // if zoomed out too far, pan to center
+        panX.value = withSpring(0, spring);
+        panY.value = withSpring(0, spring);
+        scale.value = withSpring(minScale, spring);
+      } else if (scale.value > maxScale) {
+        // if zoomed in too far, pan to focal point
+        const { newPanX, newPanY } = getPanForScale(
+          e.focalX,
+          e.focalY,
+          panX.value,
+          panY.value,
+          scale.value,
+          maxScale
+        );
+        panX.value = withSpring(newPanX, spring);
+        panY.value = withSpring(newPanY, spring);
+        scale.value = withSpring(maxScale, spring);
+      }
+    });
 
   const combinedGesture = Gesture.Simultaneous(panGesture, pinchGesture);
-
   const animatedTransform = useDerivedValue(() => {
     return [{ translateX: panX.value }, { translateY: panY.value }, { scale: scale.value }];
   });
@@ -115,27 +185,16 @@ const GardenScreen = () => {
 
 const Flower = ({ flower }: { flower: PlantRow }) => {
   const rose = useImage(require('assets/rose1.png'));
-
-  const flowerWidth = 60;
-  const flowerHeight = 60;
-  const pivotX = flowerWidth / 2 + flower.x;
-  const pivotY = flowerHeight + flower.y;
-
-  const maxAngleDisplacement = 5;
-
   const angle = useSharedValue(0);
   useEffect(() => {
-    angle.value = withRepeat(withTiming(maxAngleDisplacement * 2, { duration: 2000 }), -1, true);
+    angle.value = withRepeat(withTiming(10, { duration: 2000 }), -1, true);
   }, []);
 
-  const transform = useDerivedValue(() => {
-    const rad = ((angle.value - maxAngleDisplacement) * Math.PI) / 180;
+  const transform = useDerivedValue(() => [{ rotate: ((angle.value - 5) * Math.PI) / 180 }]);
 
-    return [{ rotate: rad }];
-  }, [angle]);
   return (
-    <Group transform={transform} origin={{ x: pivotX, y: pivotY }}>
-      <Image image={rose} x={flower.x} y={flower.y} width={flowerWidth} height={flowerHeight} />
+    <Group transform={transform} origin={{ x: flower.x + 30, y: flower.y + 60 }}>
+      <Image image={rose} x={flower.x} y={flower.y} width={60} height={60} />
     </Group>
   );
 };
