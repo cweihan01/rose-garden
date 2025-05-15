@@ -19,8 +19,10 @@ export default function App() {
   const [items, setItems] = useState<(typeof userTable.$inferSelect)[] | null>(null);
   const [showNavigator, setShowNavigator] = useState(true);
 
-  console.log('success', success);
-  console.log('error', error);
+  useEffect(() => {
+    seedFlowerTable();
+    seedPlantedFlowerTable();
+  }, []);
 
   return (
     <GestureHandlerRootView>

@@ -163,10 +163,13 @@ export const updateFlowerUnlocked = async (name: string, unlocked: boolean): Pro
   }
 };
 
-/** Update the `status` field for a flower. */
-export const updateFlowerStatus = async (name: string, status: string): Promise<boolean> => {
+/** Update the `status` field for a planeted flower. */
+export const updateFlowerStatus = async (id: number, status: string): Promise<boolean> => {
   try {
-    const result = await db.update(flowerTable).set({ status }).where(eq(flowerTable.name, name));
+    const result = await db
+      .update(plantedFlowerTable)
+      .set({ status })
+      .where(eq(plantedFlowerTable.id, id));
     if (result.changes === 0) throw new Error('flower not found');
     return true;
   } catch (e) {
