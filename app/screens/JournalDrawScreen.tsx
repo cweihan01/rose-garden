@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Eraser from 'assets/eraser.svg';
+import * as ImagePicker from 'expo-image-picker';
 import * as MediaLibrary from 'expo-media-library';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   TouchableOpacity,
@@ -11,12 +12,22 @@ import {
   Dimensions,
   Alert,
   StatusBar,
-  StyleSheet,
   Modal,
   PanResponder,
+  Image,
+  StyleSheet,
+  ScrollView,
+  FlatList,
+  Animated,
 } from 'react-native';
-import Svg, { Path, G, Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-
+import {
+  PanGestureHandler,
+  PinchGestureHandler,
+  RotationGestureHandler,
+  State,
+  GestureHandlerRootView,
+} from 'react-native-gesture-handler';
+import Svg, { Path, G, Circle, Defs, RadialGradient, Stop, Image as SvgImage } from 'react-native-svg';
 import useDrawing from 'hooks/useDrawing';
 import { useRouter } from 'expo-router';
 
@@ -42,6 +53,23 @@ const JournalDrawScreen = () => {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
   const [showColorPicker, setShowColorPicker] = useState<boolean>(false);
   const [selectedColor, setSelectedColor] = useState<string>(drawing.strokeColor);
+  const [showGallery, setShowGallery] = useState<boolean>(false);
+  const [galleryImages, setGalleryImages] = useState<MediaLibrary.Asset[]>([]);
+  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  
+  // Gesture references for the selected image
+  const panRef = useRef(null);
+  const rotationRef = useRef(null);
+  const pinchRef = useRef(null);
+  
+  // Animated values for gestures
+  const translateX = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(1)).current;
+  const rotate = useRef(new Animated.Value(0)).current;
+  
+  // Last offset values for continuous gesture updates
+  const lastOffset = useRef({ x: 0, y: 0, scale: 1, rotation: 0 });
 
   // Available colors
   const [colors, setColors] = useState<string[]>([
@@ -66,6 +94,9 @@ const JournalDrawScreen = () => {
           if (parsed.paths) {
             drawing.setPaths(parsed.paths);
           }
+          if (parsed.images) {
+            drawing.setImages(parsed.images);
+          }
         }
       } catch (err) {
         console.error('Error loading saved drawing:', err);
@@ -76,8 +107,8 @@ const JournalDrawScreen = () => {
 
   // Track unsaved changes
   useEffect(() => {
-    setHasUnsavedChanges(drawing.paths.length > 0);
-  }, [drawing.paths]);
+    setHasUnsavedChanges(drawing.paths.length > 0 || drawing.images.length > 0);
+  }, [drawing.paths, drawing.images]);
 
   const handleBack = () => {
     if (hasUnsavedChanges) {
@@ -99,7 +130,11 @@ const JournalDrawScreen = () => {
       // Save the drawing data
       await AsyncStorage.setItem(
         `drawing_${entryId}`,
-        JSON.stringify({ paths: drawing.paths, lastModified: Date.now() })
+        JSON.stringify({ 
+          paths: drawing.paths, 
+          images: drawing.images,
+          lastModified: Date.now() 
+        })
       );
   
       setHasUnsavedChanges(false);
@@ -114,23 +149,141 @@ const JournalDrawScreen = () => {
       Alert.alert('Error', 'Failed to save your drawing.');
     }
   };
+
+  // Handle pan gesture for selected image
+  const onPanGestureEvent = Animated.event(
+    [{ nativeEvent: { translationX: translateX, translationY: translateY } }],
+    { useNativeDriver: true }
+  );
   
-  const exportDrawing = async () => {
-    try {
-      const { status } = await MediaLibrary.requestPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Denied', 'Allow access to save drawings.');
-        return;
+  // Handle rotation gesture for selected image
+  const onRotateGestureEvent = Animated.event(
+    [{ nativeEvent: { rotation: rotate } }],
+    { useNativeDriver: true }
+  );
+  
+  // Handle pinch gesture for selected image
+  const onPinchGestureEvent = Animated.event(
+    [{ nativeEvent: { scale: scale } }],
+    { useNativeDriver: true }
+  );
+  
+  // Handle gesture state changes
+  const onGestureStateChange = (event, gestureType) => {
+    if (event.nativeEvent.oldState === State.ACTIVE) {
+      // Update the offset values when the gesture ends
+      if (drawing.selectedImageId) {
+        const imageToUpdate = drawing.images.find(img => img.id === drawing.selectedImageId);
+        
+        if (imageToUpdate) {
+          let updatedProps = {};
+          
+          if (gestureType === 'pan') {
+            lastOffset.current.x += event.nativeEvent.translationX;
+            lastOffset.current.y += event.nativeEvent.translationY;
+            translateX.setValue(0);
+            translateY.setValue(0);
+            updatedProps = { 
+              x: imageToUpdate.x + event.nativeEvent.translationX,
+              y: imageToUpdate.y + event.nativeEvent.translationY
+            };
+          } 
+          else if (gestureType === 'rotate') {
+            lastOffset.current.rotation += event.nativeEvent.rotation;
+            rotate.setValue(0);
+            updatedProps = { 
+              rotation: imageToUpdate.rotation + event.nativeEvent.rotation
+            };
+          } 
+          else if (gestureType === 'pinch') {
+            lastOffset.current.scale *= event.nativeEvent.scale;
+            scale.setValue(1);
+            updatedProps = { 
+              scale: imageToUpdate.scale * event.nativeEvent.scale 
+            };
+          }
+          
+          drawing.updateImage(imageToUpdate.id, updatedProps);
+        }
       }
-      // Rest of the function...
-    } catch (err) {
-      console.error('Error exporting drawing:', err);
-      Alert.alert('Error', 'Failed to export your drawing.');
     }
   };
   
-  const changeDrawMode = (mode: string) => {
-    drawing.setDrawMode(mode);
+  // Load camera roll images
+  const loadGalleryImages = async () => {
+    try {
+      const { status } = await MediaLibrary.requestPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Denied', 'Allow access to your photo library to select images.');
+        return;
+      }
+
+      // Get all assets from the camera roll
+      const { assets } = await MediaLibrary.getAssetsAsync({
+        first: 20,
+        mediaType: 'photo',
+        sortBy: ['creationTime'],
+      });
+      
+      setGalleryImages(assets);
+      setShowGallery(true);
+    } catch (err) {
+      console.error('Error loading gallery images:', err);
+      Alert.alert('Error', 'Failed to load your images.');
+    }
+  };
+
+  // Select image and add it to the canvas
+  const handleSelectImage = async (image: MediaLibrary.Asset) => {
+    try {
+      // Get the image info
+      const assetInfo = await MediaLibrary.getAssetInfoAsync(image.id);
+      const imageUri = assetInfo.localUri || image.uri;
+      
+      if (imageUri) {
+        // Get the image dimensions to calculate aspect ratio
+        Image.getSize(imageUri, (imgWidth, imgHeight) => {
+          // Calculate the size to fit on canvas while maintaining aspect ratio
+          const maxSize = Math.min(width, height) * 0.5;  // Max 50% of screen dimension
+          const aspectRatio = imgWidth / imgHeight;
+          
+          let displayWidth, displayHeight;
+          
+          if (aspectRatio > 1) {
+            // Width is larger than height
+            displayWidth = maxSize;
+            displayHeight = maxSize / aspectRatio;
+          } else {
+            // Height is larger than or equal to width
+            displayHeight = maxSize;
+            displayWidth = maxSize * aspectRatio;
+          }
+          
+          // Place in center of canvas
+          const x = (width - displayWidth) / 2;
+          const y = (height - displayHeight) / 2;
+          
+          // Add image to drawing
+          drawing.addImage(imageUri, x, y, displayWidth, displayHeight);
+          setShowGallery(false);
+          
+          // Clear animation values
+          translateX.setValue(0);
+          translateY.setValue(0);
+          scale.setValue(1);
+          rotate.setValue(0);
+          lastOffset.current = { x: 0, y: 0, scale: 1, rotation: 0 };
+        }, (error) => {
+          console.error('Error getting image size:', error);
+          Alert.alert('Error', 'Failed to process the selected image.');
+        });
+      } else {
+        Alert.alert('Error', 'Unable to access the selected image.');
+      }
+    } catch (err) {
+      console.error('Error selecting image:', err);
+      Alert.alert('Error', 'Failed to add the selected image to your drawing.');
+    }
   };
 
   // Add a new color to the palette
@@ -249,10 +402,10 @@ const JournalDrawScreen = () => {
     }
     
     return (
-      <View className="items-center">
+      <View style={styles.colorWheelContainer}>
         {/* Color wheel */}
         <View 
-          className="w-60 h-60 justify-center items-center rounded-full overflow-hidden"
+          style={styles.wheelContainer}
           {...panResponder.panHandlers}
         >
           <Svg height={wheelSize} width={wheelSize} viewBox={`0 0 ${wheelSize} ${wheelSize}`}>
@@ -280,25 +433,23 @@ const JournalDrawScreen = () => {
             </G>
           </Svg>
         </View>
-        
+
         {/* Color preview and buttons */}
-        <View className="flex-row items-center mt-6">
-          <View className="w-10 h-10 bg-[${pickerColor}] rounded-full border border-gray-300 mr-4" />
-          <Text className="text-lg font-medium">{pickerColor.toUpperCase()}</Text>
+        <View style={styles.colorPreview}>
+          <View style={[styles.selectedColorPreview, { backgroundColor: pickerColor }]} />
+          <Text style={styles.colorHexText}>{pickerColor.toUpperCase()}</Text>
         </View>
-        
-        <View className="flex-row justify-between w-full mt-4">
+
+        <View style={styles.colorPickerButtons}>
           <TouchableOpacity
-            className="flex-1 py-3 rounded-2xl bg-gray-100 mr-4"
-            onPress={() => setShowColorPicker(false)}
-          >
-            <Text className="text-gray-500 font-medium text-center">Cancel</Text>
+            style={[styles.colorButton, styles.cancelButton]}
+            onPress={() => setShowColorPicker(false)}>
+            <Text style={styles.cancelButtonText}>Cancel</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            className="flex-1 py-3 rounded-2xl bg-[#2F5639] ml-4"
-            onPress={() => addNewColor(pickerColor)}
-          >
-            <Text className="text-white font-medium text-center">Add Color</Text>
+            style={[styles.colorButton, styles.addButton]}
+            onPress={() => addNewColor(pickerColor)}>
+            <Text style={styles.addButtonText}>Add Color</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -307,32 +458,30 @@ const JournalDrawScreen = () => {
   
   // Sidebar styled to fill vertical space and center its children
   const renderSidebar = () => (
-    <View className="absolute right-8 top-1/2 -translate-y-20 bg-white rounded-3xl p-4 elevation-4 shadow-lg z-10">
+    <View style={styles.sidebar}>
       <TouchableOpacity 
-        className="p-3 mb-3 rounded-full"
+        style={[styles.toolButton, activeTool === 'draw' && styles.activeTool]}
         onPress={() => {
           setActiveTool('draw');
           setShowDrawTools(!showDrawTools);
-        }}
-      >
+        }}>
         <Ionicons name="brush" size={24} color="#2F5639" />
       </TouchableOpacity>
       <TouchableOpacity 
-        className="p-3 mb-3 rounded-full"
+        style={styles.toolButton}
         onPress={() => {
-          setActiveTool('templates');
+          setActiveTool('gallery');
           setShowDrawTools(false);
-        }}
-      >
-        <Ionicons name="grid" size={24} color="#2F5639" />
+          loadGalleryImages();
+        }}>
+        <Ionicons name="images" size={24} color="#2F5639" />
       </TouchableOpacity>
       <TouchableOpacity 
-        className="p-3 rounded-full"
+        style={styles.toolButton}
         onPress={() => {
           setActiveTool('more');
           setShowDrawTools(false);
-        }}
-      >
+        }}>
         <Ionicons name="ellipsis-horizontal" size={24} color="#2F5639" />
       </TouchableOpacity>
     </View>
@@ -341,14 +490,17 @@ const JournalDrawScreen = () => {
   const renderDrawToolsPopup = () => {
     if (activeTool !== 'draw' || !showDrawTools) return null;
     return (
-      <View className="absolute right-20 top-1/4 bg-white rounded-3xl p-4 elevation-6 shadow-lg z-10">
+      <View style={styles.popup}>
         {/* Modes */}
-        <View className="flex-row mb-4">
+        <View style={styles.row}>
           {['pen','highlighter','eraser'].map((m) => (
             <TouchableOpacity
               key={m}
-              className={`p-2 rounded-full mx-2 ${drawing.drawMode === m ? 'bg-[#E6F4EA]' : ''}`}
-              onPress={() => changeDrawMode(m)}
+              style={[
+                styles.modeButton,
+                drawing.drawMode === m && styles.activeMode
+              ]}
+              onPress={() => drawing.setDrawMode(m)}
             >
               {m === 'pen' && <Ionicons name="pencil" size={20} color="#2F5639" />}
               {m === 'highlighter' && <Ionicons name="brush" size={20} color="#2F5639" />}
@@ -358,38 +510,43 @@ const JournalDrawScreen = () => {
         </View>
 
         {/* Colors */}
-        <View className="flex-row flex-wrap mb-4">
+        <View style={[styles.row, { flexWrap: 'wrap' }]}>
           {colors.map(c => (
             <TouchableOpacity
               key={c}
-              className={`w-8 h-8 rounded-full border border-gray-300 mx-2 ${drawing.strokeColor === c ? 'border-[#3B82F6]' : ''}`}
+              style={[
+                styles.colorSwatch,
+                { backgroundColor: c },
+                drawing.strokeColor === c && styles.colorActive
+              ]}
               onPress={() => drawing.setStrokeColor(c)}
-            >
-              <View className={`w-full h-full bg-[${c}]`} />
-            </TouchableOpacity>
+            />
           ))}
           <TouchableOpacity 
-            className="w-8 h-8 rounded-full border border-gray-300 mx-2 flex justify-center items-center"
+            style={[styles.colorSwatch, styles.addColor]}
             onPress={() => setShowColorPicker(true)}
           >
-            <Text className="text-lg">+</Text>
+            <Text style={{ fontSize: 20 }}>+</Text>
           </TouchableOpacity>
         </View>
 
         {/* Widths + undo */}
-        <View className="flex-row justify-between mb-4">
-          <View className="flex-row">
+        <View style={[styles.row, styles.justifyBetween]}>
+          <View style={styles.row}>
             {widths.map(w => (
               <TouchableOpacity
                 key={w}
-                className={`p-1 mx-2 rounded-full ${drawing.strokeWidth === w ? 'bg-[#E6F4EA]' : ''}`}
+                style={[
+                  styles.widthButton,
+                  drawing.strokeWidth === w && styles.activeMode
+                ]}
                 onPress={() => drawing.setStrokeWidth(w)}
               >
-                <View className={`w-${w} h-${w} rounded-full bg-black`} />
+                <View style={{ width: w, height: w, backgroundColor: '#000', borderRadius: w/2 }} />
               </TouchableOpacity>
             ))}
           </View>
-          <TouchableOpacity className="p-2 rounded-full" onPress={drawing.undoLastPath}>
+          <TouchableOpacity style={styles.undoButton} onPress={drawing.undoLastPath}>
             <Ionicons name="arrow-undo" size={20} color="#2F5639" />
           </TouchableOpacity>
         </View>
@@ -397,92 +554,520 @@ const JournalDrawScreen = () => {
     );
   };
 
-  return (
-    <SafeAreaView className="flex-1 bg-white pb-6">
-      <StatusBar barStyle="dark-content" />
-
-      {/* Header */}
-      <View className="h-11 px-4 justify-center">
-        <TouchableOpacity 
-          className="p-1"
-          onPress={handleBack}
-        >
-          <Ionicons name="chevron-back" size={28} color="#2F5639" />
-        </TouchableOpacity>
-      </View>
-
-      {/* Drawing canvas */}
-      <View className="flex-1" {...drawing.touchHandlers}>
-        <Svg width="100%" height="100%">
-          <G>
-            {drawing.paths.map(p => (
-              <Path
-                key={p.id}
-                d={p.d}
-                stroke={p.color}
-                strokeWidth={p.width}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                strokeOpacity={p.opacity ?? 1}
-              />
-            ))}
-            {drawing.currentPath && (
-              <Path
-                d={drawing.currentPath.d}
-                stroke={drawing.currentPath.color}
-                strokeWidth={drawing.currentPath.width}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-                strokeOpacity={drawing.currentPath.opacity ?? 1}
-              />
-            )}
-          </G>
-        </Svg>
-      </View>
-
-      {renderSidebar()}
-      {renderDrawToolsPopup()}
-
-      {/* Color picker modal */}
-      <Modal
-        visible={showColorPicker}
-        transparent={true}
-        animationType="fade"
-        onRequestClose={() => setShowColorPicker(false)}
-      >
-        <TouchableOpacity
-          className="flex-1 bg-black bg-opacity-50 justify-center items-center"
-          activeOpacity={1}
-          onPress={() => setShowColorPicker(false)}
-        >
-          <View className="w-11/12 max-w-md">
-            <View className="bg-white rounded-3xl p-6 shadow-lg">
-              <Text className="text-lg font-medium text-center mb-4">Select a Color</Text>
-              <ColorWheelPicker />
-            </View>
+  const renderGalleryPopup = () => {
+    if (!showGallery) return null;
+    
+    return (
+      <View style={styles.galleryPopup}>
+        {/* Arrow pointing to the gallery button */}
+        <View style={styles.galleryArrow}>
+          <View style={styles.galleryArrowInner} />
+        </View>
+        
+        {/* Main camera roll container */}
+        <View style={styles.galleryContainer}>
+          {/* Header */}
+          <View style={styles.galleryHeader}>
+            <Text style={styles.galleryTitle}>Camera Roll</Text>
+            <TouchableOpacity 
+              style={styles.galleryCloseButton}
+              onPress={() => setShowGallery(false)}
+            >
+              <Ionicons name="close" size={20} color="#D9E7D0" />
+            </TouchableOpacity>
           </View>
+          
+          {/* Grid of images */}
+          <View style={styles.galleryGrid}>
+            <FlatList
+              data={galleryImages}
+              numColumns={3}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => (
+                <TouchableOpacity 
+                  style={styles.galleryImageContainer}
+                  onPress={() => handleSelectImage(item)}
+                >
+                  {item.uri ? (
+                    <Image 
+                      source={{ uri: item.uri }} 
+                      style={styles.galleryImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View style={styles.galleryImagePlaceholder} />
+                  )}
+                </TouchableOpacity>
+              )}
+              ListEmptyComponent={
+                <View style={styles.galleryEmptyContainer}>
+                  {/* Grid of empty boxes (3x4)*/}
+                  <View style={styles.galleryEmptyGrid}>
+                    {Array(12).fill(0).map((_, index) => (
+                      <View 
+                        key={index}
+                        style={styles.galleryEmptyBox}
+                      />
+                    ))}
+                  </View>
+                </View>
+              }
+            />
+          </View>
+        </View>
+      </View>
+    );
+  };
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" />
+
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+            <Ionicons name="chevron-back" size={28} color="#2F5639" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Drawing canvas with nested gesture handlers */}
+        <View style={styles.canvas}>
+          {/* SVG for paths */}
+          <Svg width="100%" height="100%" {...(!drawing.selectedImageId ? drawing.touchHandlers : {})}>
+            <G>
+              {drawing.paths.map(p => (
+                <Path
+                  key={p.id}
+                  d={p.d}
+                  stroke={p.color}
+                  strokeWidth={p.width}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                  strokeOpacity={p.opacity ?? 1}
+                />
+              ))}
+              {drawing.currentPath && (
+                <Path
+                  d={drawing.currentPath.d}
+                  stroke={drawing.currentPath.color}
+                  strokeWidth={drawing.currentPath.width}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                  strokeOpacity={drawing.currentPath.opacity ?? 1}
+                />
+              )}
+            </G>
+          </Svg>
+          
+          {/* Images with gesture handling */}
+          {drawing.images.map((img) => (
+            <View
+              key={img.id}
+              style={[
+                styles.imageContainer,
+                {
+                  position: 'absolute',
+                  top: img.y,
+                  left: img.x,
+                  width: img.width,
+                  height: img.height,
+                  zIndex: img.zIndex,
+                  borderWidth: drawing.selectedImageId === img.id ? 2 : 0,
+                  borderColor: '#2F5639',
+                  borderStyle: 'dashed',
+                }
+              ]}
+            >
+              {drawing.selectedImageId === img.id ? (
+                <RotationGestureHandler
+                  ref={rotationRef}
+                  onGestureEvent={onRotateGestureEvent}
+                  onHandlerStateChange={(event) => onGestureStateChange(event, 'rotate')}
+                >
+                  <Animated.View style={{ flex: 1 }}>
+                    <PinchGestureHandler
+                      ref={pinchRef}
+                      onGestureEvent={onPinchGestureEvent}
+                      onHandlerStateChange={(event) => onGestureStateChange(event, 'pinch')}
+                    >
+                      <Animated.View style={{ flex: 1 }}>
+                        <PanGestureHandler
+                          ref={panRef}
+                          onGestureEvent={onPanGestureEvent}
+                          onHandlerStateChange={(event) => onGestureStateChange(event, 'pan')}
+                        >
+                          <Animated.View
+                            style={{
+                              flex: 1,
+                              transform: [
+                                { translateX: translateX },
+                                { translateY: translateY },
+                                { rotate: rotate.interpolate({
+                                  inputRange: [-Math.PI, Math.PI],
+                                  outputRange: [`${-Math.PI}rad`, `${Math.PI}rad`]
+                                })},
+                                { scale: scale }
+                              ]
+                            }}
+                          >
+                            <Image
+                              source={{ uri: img.uri }}
+                              style={{ width: '100%', height: '100%', transform: [{ rotate: `${img.rotation}rad` }, { scale: img.scale }] }}
+                              resizeMode="contain"
+                            />
+                          </Animated.View>
+                        </PanGestureHandler>
+                      </Animated.View>
+                    </PinchGestureHandler>
+                  </Animated.View>
+                </RotationGestureHandler>
+              ) : (
+                <TouchableOpacity
+                  style={{ width: '100%', height: '100%' }}
+                  onPress={() => drawing.selectImage(img.id)}
+                >
+                  <Image
+                    source={{ uri: img.uri }}
+                    style={{ width: '100%', height: '100%', transform: [{ rotate: `${img.rotation}rad` }, { scale: img.scale }] }}
+                    resizeMode="contain"
+                  />
+                </TouchableOpacity>
+              )}
+            </View>
+          ))}
+        </View>
+
+        {renderSidebar()}
+        {renderDrawToolsPopup()}
+        {renderGalleryPopup()}
+
+        {/* Color picker modal */}
+        <Modal
+          visible={showColorPicker}
+          transparent={true}
+          animationType="fade"
+          onRequestClose={() => setShowColorPicker(false)}
+        >
+          <TouchableOpacity
+            style={styles.modalOverlay}
+            activeOpacity={1}
+            onPress={() => setShowColorPicker(false)}
+          >
+            <View style={styles.modalContent}>
+              <View style={styles.colorPickerModal}>
+                <Text style={styles.colorPickerTitle}>Select a Color</Text>
+                <ColorWheelPicker />
+              </View>
+            </View>
+          </TouchableOpacity>
+        </Modal>
+
+        {/* Save button */}
+        <TouchableOpacity 
+          style={styles.saveButton} 
+          onPress={() => saveDrawing(false)}
+        >
+          <Ionicons name="checkmark" size={32} color="#fff" />
         </TouchableOpacity>
-      </Modal>
-
-      {/* Save button */}
-      <TouchableOpacity 
-        className="absolute bottom-6 right-4 bg-[#2F5639] w-14 h-14 rounded-full items-center justify-center shadow-lg z-20"
-        onPress={() => saveDrawing(false)}
-      >
-        <Ionicons name="checkmark" size={32} color="#fff" />
-      </TouchableOpacity>
-
-      {/* Calendar button */}
-      <TouchableOpacity 
-        className="absolute bottom-6 left-4 bg-[#749a60] w-14 h-14 rounded-full items-center justify-center shadow-lg z-20"
-        onPress={() => router.push('/screens/CalendarComponent')}
-      >
-        <Ionicons name="calendar" size={28} color="#fff" />
-      </TouchableOpacity>
-    </SafeAreaView>
+      </SafeAreaView>
+    </GestureHandlerRootView>
   );
 };
 
 export default JournalDrawScreen;
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+    paddingBottom: 24,        // ensure save button is visible above bottom inset
+  },
+  header: {
+    height: 44,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+  },
+  backButton: {
+    padding: 4,
+  },
+  canvas: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
+  sidebar: {
+    position: 'absolute',
+    right: 8,
+    top: '50%',  
+    transform: [{ translateY: -70 }],
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 4,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    zIndex: 10,
+  },
+  toolButton: {
+    padding: 12,
+    marginBottom: 12,
+    borderRadius: 24,
+  },
+  activeTool: {
+    backgroundColor: '#E6F4EA',
+  },
+  popup: {
+    position: 'absolute',
+    right: 80,
+    top: height * 0.25,
+    width: 256,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    zIndex: 10,
+  },
+  row: {
+    flexDirection: 'row',
+    marginBottom: 16,
+    alignItems: 'center',
+  },
+  justifyBetween: {
+    justifyContent: 'space-between',
+  },
+  modeButton: {
+    padding: 8,
+    borderRadius: 20,
+    marginHorizontal: 4,
+  },
+  activeMode: {
+    backgroundColor: '#E6F4EA',
+  },
+  colorSwatch: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    margin: 4,
+    borderWidth: 2,
+    borderColor: '#DDD',
+  },
+  colorActive: {
+    borderColor: '#3B82F6',
+  },
+  addColor: {
+    backgroundColor: '#FFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  widthButton: {
+    padding: 4,
+    marginHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  undoButton: {
+    padding: 8,
+    borderRadius: 20,
+    backgroundColor: '#FFF',
+    borderWidth: 1,
+    borderColor: '#EEE',
+  },
+  saveButton: {
+    position: 'absolute',
+    bottom: 24,
+    right: 16,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#2F5639',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 6,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    zIndex: 20,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    width: '90%',
+    maxWidth: 340,
+  },
+  colorPickerModal: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  colorPickerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  colorWheelContainer: {
+    alignItems: 'center',
+  },
+  wheelContainer: {
+    width: 240,
+    height: 240,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginVertical: 10,
+    borderRadius: 120,
+    overflow: 'hidden',
+  },
+  colorPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 15,
+  },
+  selectedColorPreview: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    marginRight: 10,
+  },
+  colorHexText: {
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  colorPickerButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    marginTop: 10,
+  },
+  colorButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    marginHorizontal: 5,
+    alignItems: 'center',
+  },
+  cancelButton: {
+    backgroundColor: '#f0f0f0',
+  },
+  cancelButtonText: {
+    color: '#333',
+    fontWeight: 'bold',
+  },
+  addButton: {
+    backgroundColor: '#2F5639',
+  },
+  addButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  galleryPopup: {
+    position: 'absolute',
+    right: 20,
+    top: 20,
+    zIndex: 10,
+  },
+  galleryArrow: {
+    position: 'absolute',
+    right: 0,
+    top: 24,
+    width: 4,
+    height: 8,
+    overflow: 'hidden',
+  },
+  galleryArrowInner: {
+    position: 'absolute',
+    width: 6,
+    height: 6,
+    backgroundColor: '#D9E7D0',
+    transform: [{ rotate: '45deg' }],
+    right: -3,
+  },
+  galleryContainer: {
+    width: 80,
+    backgroundColor: '#D9E7D0',
+    borderRadius: 3,
+    overflow: 'hidden',
+  },
+  galleryHeader: {
+    paddingHorizontal: 4,
+    paddingVertical: 3,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#2F5639',
+  },
+  galleryTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#2F5639',
+  },
+  galleryCloseButton: {
+    backgroundColor: '#2F5639',
+    borderRadius: 8,
+    width: 24,
+    height: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  galleryGrid: {
+    padding: 2,
+  },
+  galleryImageContainer: {
+    margin: 1,
+    width: 80,
+    height: 80,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  galleryImage: {
+    width: '100%',
+    height: '100%',
+  },
+  galleryImagePlaceholder: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#fff',
+  },
+  galleryEmptyContainer: {
+    paddingVertical: 16,
+  },
+  galleryEmptyGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
+  galleryEmptyBox: {
+    width: 80,
+    height: 80,
+    margin: 1,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+  },
+  imageContainer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: 100,
+    height: 100,
+    zIndex: 1,
+  },
+});
