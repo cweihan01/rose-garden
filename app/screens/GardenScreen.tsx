@@ -36,7 +36,6 @@ const GardenScreen = () => {
   const spring = { damping: 30, stiffness: 180 };
   const panGesture = Gesture.Pan()
     .onChange((e) => {
-      console.log('panx', panX.value, 'pany', panY.value);
       panX.value += e.changeX;
       panY.value += e.changeY;
     })
@@ -59,24 +58,32 @@ const GardenScreen = () => {
 
   const minScale = 1;
   const maxScale = 2;
-  const pinchGesture = Gesture.Pinch()
-    .onChange((e) => {
-      let nextScale = scale.value * e.scaleChange;
-      scale.value = nextScale;
-    })
-    .onEnd(() => {
-      if (scale.value < minScale) {
-        scale.value = withSpring(minScale, spring);
-      } else if (scale.value > maxScale) {
-        scale.value = withSpring(maxScale, spring);
-      }
-    });
+  // const focalX = useSharedValue(0);
+  // const focalY = useSharedValue(0);
+  const pinchGesture = Gesture.Pinch().onChange((e) => {
+    const focalX = e.focalX;
+    const focalY = e.focalY;
+    const nextScale = scale.value * e.scaleChange;
+    const dx = focalX - (focalX - panX.value) * (nextScale / scale.value);
+    const dy = focalY - (focalY - panY.value) * (nextScale / scale.value);
+
+    panX.value = dx;
+    panY.value = dy;
+    scale.value = nextScale;
+  });
+  // .onEnd(() => {
+  //   if (scale.value < minScale) {
+  //     scale.value = withSpring(minScale, spring);
+  //   } else if (scale.value > maxScale) {
+  //     scale.value = withSpring(maxScale, spring);
+  //   }
+  // });
 
   const combinedGesture = Gesture.Simultaneous(panGesture, pinchGesture);
 
   const animatedTransform = useDerivedValue(() => {
     return [{ translateX: panX.value }, { translateY: panY.value }, { scale: scale.value }];
-  }, [panX, panY, scale]);
+  });
 
   const bg = useImage(require('assets/grass.jpg'));
   const bgOversize = 300;
@@ -124,16 +131,10 @@ const Flower = ({ flower }: { flower: PlantRow }) => {
   const transform = useDerivedValue(() => {
     const rad = ((angle.value - maxAngleDisplacement) * Math.PI) / 180;
 
-    return [
-      { translateX: pivotX },
-      { translateY: pivotY },
-      { rotate: rad },
-      { translateX: -pivotX },
-      { translateY: -pivotY },
-    ];
+    return [{ rotate: rad }];
   }, [angle]);
   return (
-    <Group transform={transform}>
+    <Group transform={transform} origin={{ x: pivotX, y: pivotY }}>
       <Image image={rose} x={flower.x} y={flower.y} width={flowerWidth} height={flowerHeight} />
     </Group>
   );
