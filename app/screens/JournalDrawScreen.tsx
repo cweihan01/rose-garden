@@ -7,7 +7,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   TouchableOpacity,
-  Text,
   SafeAreaView,
   Dimensions,
   Alert,
@@ -19,6 +18,10 @@ import {
   ScrollView,
   FlatList,
   Animated,
+  TextInput,
+  Text,
+  TouchableWithoutFeedback,
+  Touchable,
 } from 'react-native';
 import {
   PanGestureHandler,
@@ -30,6 +33,9 @@ import {
 import Svg, { Path, G, Circle, Defs, RadialGradient, Stop, Image as SvgImage } from 'react-native-svg';
 import useDrawing from 'hooks/useDrawing';
 import { useRouter } from 'expo-router';
+import { useTextBoxes } from 'hooks/useTextBoxes';
+import Draggable from 'react-native-draggable';
+
 
 // Get screen dimensions
 const { width, height } = Dimensions.get('window');
@@ -53,6 +59,7 @@ const JournalDrawScreen = () => {
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
   const [showColorPicker, setShowColorPicker] = useState<boolean>(false);
   const [selectedColor, setSelectedColor] = useState<string>(drawing.strokeColor);
+
   const [showGallery, setShowGallery] = useState<boolean>(false);
   const [galleryImages, setGalleryImages] = useState<MediaLibrary.Asset[]>([]);
   const [selectedImages, setSelectedImages] = useState<string[]>([]);
@@ -443,12 +450,14 @@ const JournalDrawScreen = () => {
         <View style={styles.colorPickerButtons}>
           <TouchableOpacity
             style={[styles.colorButton, styles.cancelButton]}
-            onPress={() => setShowColorPicker(false)}>
+            onPress={() => setShowColorPicker(false)}
+          >
             <Text style={styles.cancelButtonText}>Cancel</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.colorButton, styles.addButton]}
-            onPress={() => addNewColor(pickerColor)}>
+            onPress={() => addNewColor(pickerColor)}
+          >
             <Text style={styles.addButtonText}>Add Color</Text>
           </TouchableOpacity>
         </View>
@@ -476,6 +485,15 @@ const JournalDrawScreen = () => {
         }}>
         <Ionicons name="images" size={24} color="#2F5639" />
       </TouchableOpacity>
+      <TouchableOpacity
+        style={[styles.toolButton, activeTool === 'text' && styles.activeTool]}
+        onPress={() => {
+          setActiveTool('text');
+          setShowDrawTools(false);
+        }}
+      >
+        <Ionicons name="text" size={24} color="#2F5639" />
+      </TouchableOpacity>
       <TouchableOpacity 
         style={styles.toolButton}
         onPress={() => {
@@ -500,7 +518,7 @@ const JournalDrawScreen = () => {
                 styles.modeButton,
                 drawing.drawMode === m && styles.activeMode
               ]}
-              onPress={() => drawing.setDrawMode(m)}
+              onPress={() => changeDrawMode(m)}
             >
               {m === 'pen' && <Ionicons name="pencil" size={20} color="#2F5639" />}
               {m === 'highlighter' && <Ionicons name="brush" size={20} color="#2F5639" />}
@@ -624,12 +642,12 @@ const JournalDrawScreen = () => {
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle="dark-content" />
 
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-            <Ionicons name="chevron-back" size={28} color="#2F5639" />
-          </TouchableOpacity>
-        </View>
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+          <Ionicons name="chevron-back" size={28} color="#2F5639" />
+        </TouchableOpacity>
+      </View>
 
         {/* Drawing canvas with nested gesture handlers */}
         <View style={styles.canvas}>
@@ -740,9 +758,44 @@ const JournalDrawScreen = () => {
           ))}
         </View>
 
-        {renderSidebar()}
-        {renderDrawToolsPopup()}
-        {renderGalleryPopup()}
+          {/* Overlay Draggable TextBoxes (absolute layer above canvas) */}
+          {textBoxes.map((box) => (
+            <Draggable
+              key={box.id}
+              x={box.x}
+              y={box.y}
+              onDrag={(e, gestureState) => {
+                handleDrag(box.id, gestureState.dx + box.x, gestureState.dy + box.y);
+              }}
+              disabled={activeTool === 'draw'}
+              onRelease={() => {}}
+              renderColor="transparent"
+              renderSize={100} // prevent default circle
+              shouldReverse={false}>
+              {box.editing ? (
+                <TextInput
+                  style={{
+                    fontSize: 16,
+                  }}
+                  value={box.text}
+                  onChangeText={(newText) => updateText(box.id, newText)}
+                  onBlur={() => toggleEdit(box.id)}
+                  autoFocus
+                />
+              ) : (
+                <Text style={{ fontSize: 16 }} onPress={() => toggleEdit(box.id)}>
+                  {box.text}
+                </Text>
+              )}
+            </Draggable>
+          ))}
+        </View>
+      </TouchableWithoutFeedback>
+
+      {/* Sidebar with tools */}
+      {renderSidebar()}
+      {renderDrawToolsPopup()}
+      {renderGalleryPopup()}
 
         {/* Color picker modal */}
         <Modal
