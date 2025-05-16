@@ -1,98 +1,9 @@
-// import { useRouter, useLocalSearchParams } from 'expo-router';
-// import usePathStore from '../PathStore';
-// import { View, Text, TouchableOpacity } from 'react-native';
-
-// export default function ThornEntry() {
-//   const router = useRouter();
-//   const { entryName } = useLocalSearchParams();
-//   const { selectedPages, currentIndex, setCurrentIndex } = usePathStore();
-
-//   const goNext = () => {
-//     if (currentIndex < selectedPages.length - 1) {
-      
-//       router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex + 1]}`);
-//       setCurrentIndex(currentIndex + 1);
-//     } else {
-//       router.push('/screens/Rose-Bud-Thorn/Summary'); // End of flow
-//     }
-//   };
-
-//   const goBack = () => {
-//     if (currentIndex > 0) {
-//       console.log(currentIndex);
-//       setCurrentIndex(currentIndex - 1);
-//       router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex - 1]}`);
-//     } else {
-//       router.back(); //a Go back to selection screen
-//     }
-//   };
-
-//   return (
-//     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFCED' }}>
-//       <Text>Thorn Entry</Text>
-//       <TouchableOpacity onPress={goBack}>
-//         <Text>Back</Text>
-//       </TouchableOpacity>
-//       <TouchableOpacity onPress={goNext}>
-//         <Text>Next</Text>
-//       </TouchableOpacity>
-//     </View>
-//   );
-// }
-
-// import { useRouter, useLocalSearchParams } from 'expo-router';
-// import usePathStore from '../PathStore';
-// import { View, Text, TouchableOpacity } from 'react-native';
-
-// export default function RoseEntry() {
-//   const router = useRouter();
-//   const { entryName } = useLocalSearchParams();
-//   const { selectedPages, currentIndex, setCurrentIndex } = usePathStore();
-
-//   const goNext = () => {
-    
-//     if (currentIndex < selectedPages.length - 1) {
-      
-//       console.log(currentIndex);
-//       console.log("WHAT IS HAPPENING");
-//    //  console.log(selectedPages.length);
-//       setCurrentIndex(currentIndex + 1);
-//       router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex + 1]}`);
-      
-      
-//     } else {
-//       router.replace('/screens/Rose-Bud-Thorn/Summary'); // End of flow
-//     }
-//   };
-
-//   const goBack = () => {
-//     if (currentIndex > 0) {
-//       console.log(currentIndex);
-//       setCurrentIndex(currentIndex - 1);
-//       router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex - 1]}`);
-//     } else {
-//       router.back(); // Go back to selection screen
-//     }
-//   };
-
-//   return (
-//     <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFCED' }}>
-//       <Text>Rose Entry</Text>
-//       <TouchableOpacity onPress={goBack}>
-//         <Text>Back</Text>
-//       </TouchableOpacity>
-//       <TouchableOpacity onPress={goNext}>
-//         <Text>Next</Text>
-//       </TouchableOpacity>
-//     </View>
-//   );
-// }
-
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import usePathStore from '../PathStore';
 import { View, Text, TextInput, TouchableOpacity, Image } from 'react-native';
-
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
+import AntDesign from '@expo/vector-icons/AntDesign';
 
 export default function ThornEntry() {
     const router = useRouter();
@@ -120,6 +31,10 @@ export default function ThornEntry() {
         }
     };
 
+    const goSelect = () => {
+        router.replace(`../RoseBudThorn`);
+    }
+
     return (
         <View className="flex-1 justify-center" style={{ backgroundColor: '#FFFCED' }}>
             <View
@@ -131,7 +46,14 @@ export default function ThornEntry() {
                     right: 0,
                 }}
             >
-                <View style={{ width: 200, height: 200, justifyContent: 'center', alignItems: 'center', position: 'relative' }}>
+                
+                    <TouchableOpacity onPress={goSelect} style={{ position: 'absolute', top: 0, left: 30 }}>
+                        <AntDesign name="left" size={40} color="#CDA68C" />
+                    </TouchableOpacity>
+                
+                
+                <View style={{ width: 200, height: 200, justifyContent: 'center', alignItems: 'center', position: 'relative', marginTop: 40, marginBottom: 30 }}>
+                    
                     <Image
                         source={require('../../../assets/thorn-circle.png')}
                         style={{ width: 200, height: 200, position: 'absolute' }}
@@ -143,8 +65,12 @@ export default function ThornEntry() {
                         resizeMode="contain"
                     />
                 </View>
+                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718' }}>What's going well?</Text>
                 <TextInput
                     style={{
+                        fontFamily: 'Fredoka',
+                        fontSize: 18,
+                        color: '#471718',
                         marginTop: 40,
                         marginBottom: 20,
                         borderColor: '#471718',

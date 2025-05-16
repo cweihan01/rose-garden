@@ -2,46 +2,52 @@ import { View, Text, Image } from 'react-native';
 import React, { useState } from 'react';
 import { Calendar } from 'react-native-calendars';
 import { TouchableOpacity } from 'react-native';
-import { useNavigation, NavigationProp } from '@react-navigation/native';
-
+// import { useNavigation, NavigationProp } from '@react-navigation/native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 type RootStackParamList = {
   JournalEntry: { date: string };
 };
 
 const CalendarComponent = () => {
-  const navigation = useNavigation<NavigationProp<RootStackParamList>>();
+
+  const router = useRouter();
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const today = new Date().toISOString().split('T')[0];
 
   // background rose images
   const markedDaysWithImages: Record<string, any> = {
-    '2025-05-10': require('assets/rose2.png'),
-    '2025-05-11': require('assets/rose2.png'),
-    '2025-05-12': require('assets/rose2.png'),
-    '2025-05-13': require('assets/rose1.png'),
-    '2025-05-01': require('assets/rose2.png'),
-    '2025-05-21': require('assets/rose1.png'),
-    '2025-05-16': require('assets/rose2.png'),
-    '2025-05-26': require('assets/rose1.png'),
-    '2025-05-30': require('assets/rose1.png'),
+    '2025-05-10': require('assets/calendar-petal.png'),
+    '2025-05-11': require('assets/calendar-petal.png'),
+    '2025-05-12': require('assets/calendar-petal.png'),
+    '2025-05-13': require('assets/calendar-petal.png'),
+    '2025-05-01': require('assets/calendar-petal.png'),
+    '2025-05-21': require('assets/calendar-petal.png'),
+    '2025-05-16': require('assets/calendar-petal.png'),
+    '2025-05-26': require('assets/calendar-petal.png'),
+    '2025-05-30': require('assets/calendar-petal.png'),
   };
 
   return (
-    <View className="flex-1 w-[100%] h-[100%] justify-center overflow-hidden bg-[#F9E9D7]">
+    <View className="flex-1 w-[100%] h-[100%] justify-center overflow-hiddens" style={{ backgroundColor: "#FFFCED"}}>
       <Calendar
         style={{
-          borderRadius: 40,
+          borderRadius: 10,
+          borderWidth: 1,
+          borderColor: '#3B3B3B',
           margin: 20,
           padding: 19,
         }}
         theme={{
-          calendarBackground: '#979E76',
-          monthTextColor: '#ffffff',
-          todayTextColor: '#ffffff',
-          textSectionTitleColor: '#ffffff',
-          dayTextColor: '#ffffff',
-          arrowColor: '#ffffff',
+          calendarBackground: '#B7D798',
+          monthTextColor: '#3B3B3B',
+          textMonthFontFamily: 'Fredoka',
+          textDayHeaderFontFamily: 'Fredoka',
+          textDayFontFamily: 'Fredoka',
+          todayTextColor: '#3B3B3B',
+          textSectionTitleColor: '#3B3B3B',
+          dayTextColor: '#3B3B3B',
+          arrowColor: '#3B3B3B',
           textDayFontSize: 20,
           textMonthFontSize: 24,
           textMonthFontWeight: 700,
@@ -51,7 +57,7 @@ const CalendarComponent = () => {
 
         onDayPress={(day) => {
           setSelectedDate(day.dateString);
-          navigation.navigate('JournalEntry', { date: day.dateString }); 
+            router.replace({ pathname: '/screens/JournalEntry', params: { date: day.dateString } });
         }}
 
         dayComponent={({ date, state }) => {
@@ -61,24 +67,25 @@ const CalendarComponent = () => {
 
           return (
             <TouchableOpacity
-            onPress={() => {
-              if (date) {
-                setSelectedDate(date.dateString);
-                navigation.navigate('JournalEntry', { date: date.dateString });
-              }
-            }}
+              onPress={() => {
+                if (date) {
+                  setSelectedDate(date.dateString);
+                  router.push({ pathname: '/screens/JournalEntry', params: { date: date.dateString } });
+                }
+              }}
               style={{
-                width: 50,
-                height: 40,
+                width: 45,
+                height: 45,
                 justifyContent: 'center',
+                
                 alignItems: 'center',
                 position: 'relative',
                 backgroundColor: isSelected
-                  ? '#BDC887'
+                  ? '#67966A'
                   : isToday
-                    ? '#E8A9C8' // distinguish today's color
+                    ? '#ffffff' // distinguish today's color
                     : 'transparent',
-                borderRadius: 8,
+                borderRadius: 25,
               }}
             >
               {image && (
@@ -86,9 +93,11 @@ const CalendarComponent = () => {
                   source={image}
                   style={{
                     position: 'absolute',
-                    width: 50,
-                    height: 50,
-                    borderRadius: 8,
+                    width: 15,
+                    height: 15,
+                    right: 5,
+                    top: 20,
+                    borderRadius: 0,
                   }}
                 />
               )}
@@ -96,11 +105,12 @@ const CalendarComponent = () => {
                 style={{
                   color:
                     state === 'disabled'
-                      ? '#E0E8BE'
-                      : '#ffffff',
+                      ? '#ffffff'
+                      : '#3B3B3B',
                   fontWeight: 'bold',
                   zIndex: 1,
                   fontSize: 16,
+                  fontFamily: 'Fredoka',
                 }}
               >
                 {date?.day ?? ''}
