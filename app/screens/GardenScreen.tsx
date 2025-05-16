@@ -56,7 +56,7 @@ const GardenScreen = () => {
   }, []);
 
   const minScale = 1;
-  const maxScale = 2;
+  const maxScale = 1.75;
 
   const panGesture = Gesture.Pan()
     .onStart(() => {
@@ -64,9 +64,12 @@ const GardenScreen = () => {
       initialPanY.value = panY.value;
     })
     .onChange((e) => {
-      const newPanX = panX.value + e.changeX;
-      const newPanY = panY.value + e.changeY;
+      const panEffectiveness = Math.min(1, Math.pow(scale.value - 0.2, 3));
+      // console.log('panEffectiveness', panEffectiveness);
+      const newPanX = panX.value + e.changeX * panEffectiveness;
+      const newPanY = panY.value + e.changeY * panEffectiveness;
       panX.value = newPanX;
+      // console.log('panEffectiveness', panEffectiveness);
       panY.value = newPanY;
     })
     .onEnd((e) => {
@@ -78,7 +81,8 @@ const GardenScreen = () => {
         velocityFactor,
         clamp: [width * (1 - scale.value), 0],
         rubberBandEffect: true,
-        rubberBandFactor: 2,
+        // dynamic factor so that it still bounces back nicely when zoomed in
+        rubberBandFactor: 2 / scale.value,
       });
       panY.value = withDecay({
         velocity: e.velocityY,
@@ -86,7 +90,7 @@ const GardenScreen = () => {
         velocityFactor,
         clamp: [height * (1 - scale.value), 0],
         rubberBandEffect: true,
-        rubberBandFactor: 2,
+        rubberBandFactor: 2 / scale.value,
       });
     });
 
