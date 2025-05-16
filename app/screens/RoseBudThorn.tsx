@@ -191,10 +191,11 @@ export default function RoseBudThorn() {
                     className="py-4 px-6 w-[100px] bg-[#FFEFBD] rounded-full border-[1.5px] border-[#471718] items-center justify-center"
                     onPress={() => {
                         if (selectedPages.length > 0) {
-                            const nextPage = selectedPages[0]; // Get the first page in the selectedPages array
-                            const remainingPages = selectedPages.slice(1); // Get the remaining pages
-                            usePathStore.setState({ selectedPages: remainingPages }); // Update Zustand store with remaining pages
-                            router.push(`/screens/Rose-Bud-Thorn/${nextPage}`); // Navigate to the first page
+                            const currentIndex = 0; // Get the current index or default to 0
+                            const nextPage = selectedPages[currentIndex]; // Get the page at the current index
+                            // const nextIndex = (currentIndex + 1) % selectedPages.length; // Calculate the next index
+                            // usePathStore.setState({ currentIndex: nextIndex }); // Update Zustand store with the next index
+                            router.push(`/screens/Rose-Bud-Thorn/${nextPage}`); // Navigate to the current page
                         } else {
                             alert('Please select at least one option.');
                         }
