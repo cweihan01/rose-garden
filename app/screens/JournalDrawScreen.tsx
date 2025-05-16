@@ -38,7 +38,7 @@ import Svg, {
   Defs,
   RadialGradient,
   Stop,
-  Image as SvgImage,
+  // Image as SvgImage,
 } from 'react-native-svg';
 
 // Get screen dimensions
@@ -70,7 +70,7 @@ const JournalDrawScreen = () => {
 
   const [showGallery, setShowGallery] = useState<boolean>(false);
   const [galleryImages, setGalleryImages] = useState<MediaLibrary.Asset[]>([]);
-  const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  // const [selectedImages, setSelectedImages] = useState<string[]>([]);
 
   // Gesture references for the selected image
   const panRef = useRef(null);
