@@ -5,10 +5,13 @@ export default function Home() {
   const router = useRouter();
 
   return (
-    <View className="flex-1 justify-center items-center bg-white">
-    <TouchableOpacity onPress={() => router.push('/screens/LandingScreen')}>
-      <Text>Go to About</Text>
-    </TouchableOpacity>
+    <View className="flex-1 items-center justify-center bg-white">
+      <TouchableOpacity onPress={() => router.push('/screens/JournalDrawScreen')}>
+        <Text>Go to Drawing</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={() => router.push('/screens/LandingScreen')}>
+        <Text>Go to Landing</Text>
+      </TouchableOpacity>
     </View>
   );
 }

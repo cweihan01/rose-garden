@@ -7,6 +7,18 @@ export interface Point {
   y: number;
 }
 
+export interface ImageElement {
+  id: string;
+  uri: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  scale: number;
+  zIndex: number;
+}
+
 export interface DrawPath {
   id: string;
   color: string;
@@ -44,6 +56,10 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
   const [strokeWidth, setStrokeWidth] = useState<number>(defaultWidth);
   const [drawMode, setDrawMode] = useState<string>(defaultMode);
   const [isDrawing, setIsDrawing] = useState<boolean>(false);
+  
+  // Images state
+  const [images, setImages] = useState<ImageElement[]>([]);
+  const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
 
   // Start drawing a new path
   const startDrawing = (point: Point | null) => {
@@ -99,6 +115,45 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
       setPaths(newPaths);
     }
   };
+  
+  // Add a new image to the canvas
+  const addImage = (uri: string, x: number, y: number, width: number, height: number) => {
+    const newImage: ImageElement = {
+      id: `img_${Date.now()}`,
+      uri,
+      x,
+      y,
+      width,
+      height,
+      rotation: 0,
+      scale: 1,
+      zIndex: images.length + 1,
+    };
+    
+    setImages([...images, newImage]);
+    setSelectedImageId(newImage.id);
+    return newImage.id;
+  };
+  
+  // Update image properties (used for gestures)
+  const updateImage = (id: string, props: Partial<ImageElement>) => {
+    setImages(images.map(img => 
+      img.id === id ? { ...img, ...props } : img
+    ));
+  };
+  
+  // Remove an image
+  const removeImage = (id: string) => {
+    setImages(images.filter(img => img.id !== id));
+    if (selectedImageId === id) {
+      setSelectedImageId(null);
+    }
+  };
+  
+  // Select an image
+  const selectImage = (id: string | null) => {
+    setSelectedImageId(id);
+  };
 
   // Export drawing as SVG string
   const exportAsSVG = (width: number, height: number): string => {
@@ -146,12 +201,15 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
     strokeWidth,
     drawMode,
     isDrawing,
+    images,
+    selectedImageId,
 
     // Setters
     setStrokeColor,
     setStrokeWidth,
     setDrawMode,
     setPaths,
+    setImages,
 
     // Drawing functions
     startDrawing,
@@ -160,6 +218,12 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
     clearDrawing,
     undoLastPath,
     exportAsSVG,
+    
+    // Image functions
+    addImage,
+    updateImage,
+    removeImage,
+    selectImage,
 
     // Event handlers for components
     touchHandlers,
