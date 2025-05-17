@@ -22,6 +22,7 @@ import {
   TextInput,
   Text,
   TouchableWithoutFeedback,
+  PanResponder,
 } from 'react-native';
 import Draggable from 'react-native-draggable';
 import {
