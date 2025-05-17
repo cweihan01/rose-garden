@@ -1,13 +1,12 @@
 import { ImageBackground, View, Text, TouchableOpacity } from 'react-native';
-import {ParamListBase, useNavigation} from '@react-navigation/native';
-import {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import React from 'react';    
 import CalendarComponent from './CalendarComponent';
+import { useRouter } from 'expo-router';
 
 
 export default function LandingScreen() {
    
-    const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
+    const router = useRouter();
 
     return (
         <ImageBackground
@@ -17,14 +16,8 @@ export default function LandingScreen() {
         >
             <View className="flex-1 items-center bg-[#F9E9D7]" style={{ marginTop: 620 }}>
                 <TouchableOpacity 
-                    onPress={() => navigation.navigate('RoseBudThorn')} 
-                    style={{ 
-                        padding: 10, 
-                        backgroundColor: '#749a60', 
-                        borderRadius: 50, // Adjust the value for more or less rounding
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                    }}
+                    onPress={() => router.push('/screens/RoseBudThorn')} 
+                    className="px-3 py-2.5 bg-[#749a60] rounded-full items-center justify-center"
                 >
                     <Text className="text-white text-lg">Get started</Text>
                 </TouchableOpacity>

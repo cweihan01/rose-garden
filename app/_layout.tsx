@@ -4,6 +4,7 @@ import migrations from 'drizzle/migrations';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { Stack } from 'expo-router';
+import * as Font from 'expo-font';
 import * as SQLite from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
@@ -16,14 +17,24 @@ export default function App() {
   const [items, setItems] = useState<(typeof userTable.$inferSelect)[] | null>(null);
   const [showNavigator, setShowNavigator] = useState(true);
 
-  console.log('success', success);
-  console.log('error', error);
+  // Font loading state
+  const [fontsLoaded, setFontsLoaded] = useState(false);
+
+  useEffect(() => {
+    Font.loadAsync({
+      Fredoka: require('../assets/Fredoka/static/Fredoka-Regular.ttf'), // Adjust path if needed
+    }).then(() => setFontsLoaded(true));
+  }, []);
 
   useEffect(() => {
     if (success) {
       seedFlowers();
     }
   }, [success]);
+
+  if (!fontsLoaded) {
+    return null; // Or a loading spinner
+  }
 
   return (
     <GestureHandlerRootView>
