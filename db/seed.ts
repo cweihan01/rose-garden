@@ -1,23 +1,17 @@
-import { addFlower, getFlowers, getPlants, plantFlower } from 'db/api';
+import { addFlower, db, getFlowers, getPlants, plantFlower } from 'db/api';
 import { flowerTable, plantedFlowerTable } from 'db/schema';
-import { drizzle } from 'drizzle-orm/expo-sqlite';
+import { drizzle, ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import { reset } from 'drizzle-seed';
-import * as SQLite from 'expo-sqlite';
+import * as schema from '../db/schema';
 
-export async function seedFlowerTable() {
+export async function seedFlowers() {
+  console.log('resetting schema');
+  await reset(db, schema);
   console.log('seeding flower table');
   const flowers = [{ name: 'rose', bud: 'assets/rose1.png', blossom: 'assets/rose2.png' }];
-  const existing = await getFlowers();
+  await addFlower(flowers[0]);
   console.log('seeding flower table done');
-  if (existing.length === 0) {
-    await addFlower(flowers[0]);
-  }
-}
 
-export async function seedPlantedFlowerTable() {
-  const expo = SQLite.openDatabaseSync('rosegarden.db');
-  const db = drizzle(expo);
-  await reset(db, { plantedFlowerTable });
   const garden = [
     { flowerName: 'rose', x: Math.random() * 360, y: Math.random() * 500 + 100 },
     { flowerName: 'rose', x: Math.random() * 360, y: Math.random() * 500 + 100 },
@@ -28,12 +22,10 @@ export async function seedPlantedFlowerTable() {
     { flowerName: 'rose', x: Math.random() * 360, y: Math.random() * 500 + 100 },
     { flowerName: 'rose', x: Math.random() * 360, y: Math.random() * 500 + 100 },
   ];
-  const existing = await getPlants();
-  if (existing.length === 0) {
-    console.log('seeding planted flower table');
-    for (const flower of garden) {
-      await plantFlower(flower);
-    }
-    console.log('seeding planted flower table done');
+
+  console.log('seeding planted flower table');
+  for (const flower of garden) {
+    await plantFlower(flower);
   }
+  console.log('seeding planted flower table done');
 }
