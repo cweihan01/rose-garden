@@ -28,4 +28,4 @@ After modifying `db/schema.ts`, generate a new migration file:
 npx drizzle-kit generate
 ```
 
-On app startup, the `useMigrations` migrations hook in `App.tsx` will automatically run any new migrations.
+On app startup, the `useMigrations` migrations hook in `app/_layout.tsx` will automatically run any new migrations.

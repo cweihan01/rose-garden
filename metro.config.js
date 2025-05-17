@@ -5,9 +5,10 @@ const { withNativeWind } = require('nativewind/metro');
 const config = getDefaultConfig(__dirname);
 
 // svg support
-const assetExts = config.resolver.assetExts.filter(ext => ext !== 'svg');
+const assetExts = config.resolver.assetExts.filter((ext) => ext !== 'svg');
 const sourceExts = [...config.resolver.sourceExts, 'svg'];
 config.resolver = {
+  ...config.resolver,
   assetExts,
   sourceExts,
 };
