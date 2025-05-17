@@ -805,14 +805,28 @@ const JournalDrawScreen = () => {
                   <TextInput
                     style={{
                       fontSize: 16,
+                      borderWidth: 1,
+                      padding: 10,
+                      borderStyle: 'dashed'
                     }}
                     value={box.text}
+                    multiline
                     onChangeText={(newText) => updateText(box.id, newText)}
+                    submitBehavior='newline'
                     onBlur={() => toggleEdit(box.id)}
                     autoFocus
+                    scrollEnabled={false}
                   />
                 ) : (
-                  <Text style={{ fontSize: 16 }} onPress={() => toggleEdit(box.id)}>
+                  <Text 
+                    style={{ 
+                      fontSize: 16,
+                      borderWidth: 1,
+                      padding: 10,
+                      borderColor: 'transparent'
+                    }} 
+                    onPress={() => toggleEdit(box.id)}
+                  >
                     {box.text}
                   </Text>
                 )}
