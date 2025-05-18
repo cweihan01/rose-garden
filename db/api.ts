@@ -4,7 +4,8 @@ import * as SQLite from 'expo-sqlite';
 import { userTable, tagTable, freeformTable, flowerTable, plantedFlowerTable } from './schema';
 
 const expo = SQLite.openDatabaseSync('rose-garden.db');
-export const db = drizzle(expo);
+const db = drizzle(expo);
+export default db;
 
 ///////////////////////////////////////////////////////////////////////////////
 // 1. User API
