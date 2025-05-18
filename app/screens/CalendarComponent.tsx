@@ -4,6 +4,7 @@ import { Calendar } from 'react-native-calendars';
 import { TouchableOpacity } from 'react-native';
 // import { useNavigation, NavigationProp } from '@react-navigation/native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import AntDesign from '@expo/vector-icons/AntDesign';
 type RootStackParamList = {
   JournalEntry: { date: string };
 };
@@ -28,8 +29,17 @@ const CalendarComponent = () => {
     '2025-05-30': require('assets/calendar-petal.png'),
   };
 
+  const goBack = () => {
+    router.replace('/');
+  }
+
   return (
     <View className="flex-1 w-[100%] h-[100%] justify-center overflow-hiddens" style={{ backgroundColor: "#FFFCED"}}>
+      
+      <TouchableOpacity onPress={goBack} style={{ position: 'absolute', top: 100, left: 30 }}>
+          <AntDesign name="left" size={40} color="#CDA68C" />
+      </TouchableOpacity>
+      
       <Calendar
         style={{
           borderRadius: 10,

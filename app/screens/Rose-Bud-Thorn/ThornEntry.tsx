@@ -1,9 +1,10 @@
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import usePathStore from '../PathStore';
-import { View, Text, TextInput, TouchableOpacity, Image } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Image, TouchableWithoutFeedback, Keyboard} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import AntDesign from '@expo/vector-icons/AntDesign';
+import GestureRecognizer from 'react-native-swipe-gestures';
 
 export default function ThornEntry() {
     const router = useRouter();
@@ -36,6 +37,8 @@ export default function ThornEntry() {
     }
 
     return (
+        
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <View className="flex-1 justify-center" style={{ backgroundColor: '#FFFCED' }}>
             <View
                 className="items-center"
@@ -46,17 +49,17 @@ export default function ThornEntry() {
                     right: 0,
                 }}
             >
-                
-                    <TouchableOpacity onPress={goSelect} style={{ position: 'absolute', top: 0, left: 30 }}>
-                        <AntDesign name="left" size={40} color="#CDA68C" />
-                    </TouchableOpacity>
-                
-                
-                <View style={{ width: 200, height: 200, justifyContent: 'center', alignItems: 'center', position: 'relative', marginTop: 40, marginBottom: 30 }}>
-                    
+
+                <TouchableOpacity onPress={goSelect} style={{ position: 'absolute', top: -30, left: 30 }}>
+                    <AntDesign name="left" size={40} color="#CDA68C" />
+                </TouchableOpacity>
+
+
+                <View style={{ width: 200, height: 200, justifyContent: 'center', alignItems: 'center', position: 'relative', marginTop: -10, marginBottom: 5 }}>
+
                     <Image
                         source={require('../../../assets/thorn-circle.png')}
-                        style={{ width: 200, height: 200, position: 'absolute' }}
+                        style={{ width: 180, height: 180, position: 'absolute' }}
                         resizeMode="contain"
                     />
                     <Image
@@ -71,7 +74,7 @@ export default function ThornEntry() {
                         fontFamily: 'Fredoka',
                         fontSize: 18,
                         color: '#471718',
-                        marginTop: 40,
+                        marginTop: 20,
                         marginBottom: 20,
                         borderColor: '#471718',
                         borderWidth: 2,
@@ -93,6 +96,7 @@ export default function ThornEntry() {
             </View>
 
         </View>
+        </TouchableWithoutFeedback>
     );
 }
 

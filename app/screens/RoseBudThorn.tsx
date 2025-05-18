@@ -1,28 +1,32 @@
 import usePathStore from './PathStore';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'expo-router';
 
 import { View, Text, Image, ImageBackground, TouchableOpacity, StyleSheet } from 'react-native'
 
-
-
 export default function RoseBudThorn() {
-    const [buttonColors, setButtonColors] = useState({
-        firstButton: 'transparent',
-        secondButton: 'transparent',
-        thirdButton: 'transparent',
-    });
-
     const { selectedPages, addPage, removePage } = usePathStore(); // Access Zustand store
     const router = useRouter();
+
+    // Helper to map selectedPages to buttonColors
+    const getInitialButtonColors = () => ({
+        firstButton: selectedPages.includes('RoseEntry') ? '#FFEFBD' : 'transparent',
+        secondButton: selectedPages.includes('BudEntry') ? '#FFEFBD' : 'transparent',
+        thirdButton: selectedPages.includes('ThornEntry') ? '#FFEFBD' : 'transparent',
+    });
+
+    const [buttonColors, setButtonColors] = useState(getInitialButtonColors());
+
+    // Keep buttonColors in sync with selectedPages
+    useEffect(() => {
+        setButtonColors(getInitialButtonColors());
+    }, [selectedPages]);
 
     const handlePress = (button: 'firstButton' | 'secondButton' | 'thirdButton', page: string) => {
         setButtonColors((prevColors) => ({
             ...prevColors,
             [button]: prevColors[button] === 'transparent' ? '#FFEFBD' : 'transparent',
         }));
-
-        // addPage(page);
 
         if (selectedPages.includes(page)) {
             removePage(page); // Remove page from Zustand store
