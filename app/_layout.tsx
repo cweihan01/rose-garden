@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import runSeed from 'db/seed';
-import { db } from 'db/api';
+import db from 'db/api';
 
 export default function App() {
   const { success, error } = useMigrations(db, migrations);

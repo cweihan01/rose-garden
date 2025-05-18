@@ -9,7 +9,7 @@ import {
   journalEntryTable,
   plantedFlowerTable,
 } from 'db/schema';
-import { db } from 'db/api';
+import db from 'db/api';
 
 type AnyRow = Record<string, any>;
 
@@ -17,6 +17,7 @@ export default function DatabaseViewScreen() {
   const [rows, setRows] = useState<AnyRow[] | null>(null);
   const [tableName, setTableName] = useState<string>('');
 
+  // Load data for a given table, bypassing API
   const loadTable = async (tbl: any, name: string) => {
     const data = await db.select().from(tbl);
     setRows(data);
