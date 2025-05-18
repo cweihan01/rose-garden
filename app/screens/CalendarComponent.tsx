@@ -33,11 +33,19 @@ const CalendarComponent = () => {
     router.replace('/');
   }
 
+  const goGarden = () => {
+    router.replace('/screens/GardenScreen');
+  }
+
   return (
     <View className="flex-1 w-[100%] h-[100%] justify-center overflow-hiddens" style={{ backgroundColor: "#FFFCED"}}>
       
       <TouchableOpacity onPress={goBack} style={{ position: 'absolute', top: 100, left: 30 }}>
           <AntDesign name="left" size={40} color="#CDA68C" />
+      </TouchableOpacity>
+
+      <TouchableOpacity onPress={goGarden} style={{ position: 'absolute', top: 120, left: 280 }}>
+          <Text>Garden View</Text>
       </TouchableOpacity>
       
       <Calendar
