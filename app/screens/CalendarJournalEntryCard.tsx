@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF',
     borderRadius: 12,
     marginHorizontal: 16,
-    marginVertical: 8,
+    marginVertical: 6,
     borderWidth: 1,
     borderColor: '#DDD',
     overflow: 'hidden',
