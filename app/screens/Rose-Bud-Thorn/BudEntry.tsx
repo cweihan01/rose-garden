@@ -9,9 +9,9 @@ import GestureRecognizer from 'react-native-swipe-gestures';
 export default function BudEntry() {
     const router = useRouter();
     const { entryName } = useLocalSearchParams();
-    const { setJournalData, selectedPages, currentIndex, setCurrentIndex } = usePathStore();
+    const { journalData, setJournalData, selectedPages, currentIndex, setCurrentIndex } = usePathStore();
     const [inputValue, setInputValue] = useState('');
-    const [text, setText] = useState('');
+    const [text, setText] = useState(journalData.bud || '');
 
 
     const goNext = () => {
@@ -28,10 +28,12 @@ export default function BudEntry() {
 
     const goBack = () => {
         if (currentIndex > 0) {
+            setJournalData({ bud: text });
             setCurrentIndex(currentIndex - 1);
             console.log(currentIndex);
             router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex - 1]}`);
         } else {
+            setJournalData({ bud: text });
             router.back(); // Go back to selection screen
         }
     };

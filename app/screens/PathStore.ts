@@ -19,6 +19,7 @@ interface PathStore {
     journalData: JournalData;
     setJournalData: (entry: Partial<JournalData>) => void;
     resetJournalData: () => void;
+    clearJournalEntry: (type: 'rose' | 'bud' | 'thorn') => void;
 }
 
 const usePathStore = create<PathStore>((set, get) => ({
@@ -50,6 +51,13 @@ const usePathStore = create<PathStore>((set, get) => ({
   setJournalData: (entry) => 
     set((state) => ({ journalData: { ...state.journalData, ...entry } })),
   resetJournalData: () => set({ journalData: {} }),
+  clearJournalEntry: (type) =>
+    set((state) => ({
+      journalData: {
+        ...state.journalData,
+        [type]: undefined, // Clear the field
+      },
+    })),
 }));
 
 export default usePathStore;

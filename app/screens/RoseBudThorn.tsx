@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { View, Text, Image, ImageBackground, TouchableOpacity, StyleSheet } from 'react-native'
 
 export default function RoseBudThorn() {
-    const { selectedPages, addPage, removePage } = usePathStore(); // Access Zustand store
+    const { clearJournalEntry, selectedPages, addPage, removePage } = usePathStore(); // Access Zustand store
     const router = useRouter();
 
     // Helper to map selectedPages to buttonColors
@@ -31,6 +31,12 @@ export default function RoseBudThorn() {
         if (selectedPages.includes(page)) {
             removePage(page); // Remove page from Zustand store
             console.log('remove pages');
+
+            // also clear the corresponding journal entry
+            if (page === 'RoseEntry') clearJournalEntry('rose');
+            if (page === 'BudEntry') clearJournalEntry('bud');
+            if (page === 'ThornEntry') clearJournalEntry('thorn');
+
         } else {
             addPage(page); // Add page to Zustand store
             console.log('add pages');

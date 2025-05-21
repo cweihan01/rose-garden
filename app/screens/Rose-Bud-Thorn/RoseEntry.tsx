@@ -8,11 +8,8 @@ import GestureRecognizer from 'react-native-swipe-gestures';
 
 export default function RoseEntry() {
     const router = useRouter();
-    const { entryName } = useLocalSearchParams();
-    const { setJournalData, selectedPages, currentIndex, setCurrentIndex } = usePathStore();
-    const [inputValue, setInputValue] = useState('');
-    const [text, setText] = useState('');
-
+    const { journalData, setJournalData, selectedPages, currentIndex, setCurrentIndex } = usePathStore();
+    const [text, setText] = useState(journalData.rose || '');
 
     const goNext = () => {
         if (currentIndex < selectedPages.length - 1) {
@@ -28,10 +25,12 @@ export default function RoseEntry() {
 
     const goBack = () => {
         if (currentIndex > 0) {
+            setJournalData({ rose: text });
             setCurrentIndex(currentIndex - 1);
             console.log(currentIndex);
             router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex - 1]}`);
         } else {
+            setJournalData({ rose: text });
             router.back(); // Go back to selection screen
         }
     };

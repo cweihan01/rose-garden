@@ -8,11 +8,8 @@ import GestureRecognizer from 'react-native-swipe-gestures';
 
 export default function ThornEntry() {
     const router = useRouter();
-    const { entryName } = useLocalSearchParams();
-    const { setJournalData, selectedPages, currentIndex, setCurrentIndex } = usePathStore();
-    const [inputValue, setInputValue] = useState('');
-    const [text, setText] = useState('');
-
+    const { journalData, setJournalData, selectedPages, currentIndex, setCurrentIndex } = usePathStore();
+    const [text, setText] = useState(journalData.thorn || '');
 
     const goNext = () => {
         if (currentIndex < selectedPages.length - 1) {
@@ -28,10 +25,12 @@ export default function ThornEntry() {
 
     const goBack = () => {
         if (currentIndex > 0) {
+            setJournalData({ thorn: text });
             setCurrentIndex(currentIndex - 1);
             console.log(currentIndex);
             router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex - 1]}`);
         } else {
+            setJournalData({ thorn: text });
             router.back(); // Go back to selection screen
         }
     };
