@@ -75,18 +75,38 @@ export default function RoseBudThorn() {
 
             <View style={{ position: 'absolute', bottom: 40, width: '100%', alignItems: 'center' }}>
                 <TouchableOpacity
-                    className="py-4 px-6 w-[100px] bg-[#FFEFBD] rounded-full border-[1.5px] border-[#471718] items-center justify-center"
                     onPress={() => {
                         if (selectedPages.length > 0) {
-                            const currentIndex = 0; // Get the current index or default to 0
-                            const nextPage = selectedPages[currentIndex]; // Get the page at the current index
-                            router.push(`/screens/Rose-Bud-Thorn/${nextPage}`); // Navigate to the current page
+                            const currentIndex = 0;
+                            const nextPage = selectedPages[currentIndex];
+                            router.push(`/screens/Rose-Bud-Thorn/${nextPage}`);
                         } else {
                             alert('Please select at least one option.');
                         }
                     }}
+                    style={{
+                        backgroundColor: '#FFEFBD',
+                        paddingVertical: 10,
+                        paddingHorizontal: 24,
+                        width: 120,
+                        borderRadius: 999,
+                        borderWidth: 2,
+                        borderColor: '#471718',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginBottom: 5,
+                    }}
                 >
-                    <Text className="text-[#471718] text-xl" style={{ fontFamily: 'Fredoka' }}>Next</Text>
+                    <Text
+                        style={{
+                            color: '#471718',
+                            fontSize: 18,
+                            fontFamily: 'Fredoka',
+                            fontWeight: '600',
+                        }}
+                    >
+                        Next
+                    </Text>
                 </TouchableOpacity>
             </View>
 
@@ -116,33 +136,41 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     circleButton: {
-        width: 150,
-        height: 150,
-        borderRadius: 70,
+        width: 160,
+        height: 160,
+        borderRadius: 80,
         borderWidth: 8,
         borderColor: '#FFEFBD',
     },
     firstButton: {
         position: 'absolute',
+        width: 180,
+        height: 180,
+        borderRadius: 90,
         top: 220,
-        left: 120,
+        left: 102,
     },
     secondButton: {
         position: 'absolute',
-        top: 390,
-        left: 120,
+        top: 415,
+        left: 115,
+        width: 140,
+        height: 140,
+        borderRadius: 80,
     },
     thirdButton: {
         position: 'absolute',
-        top: 560,
+        width: 130,
+        height: 130,
+        borderRadius: 90,
+        top: 570,
         left: 120,
     },
     overlayImage: {
         position: 'absolute',
-        top: 200,
+        top: 250,
         left: 100,
         right: 0,
-        bottom: 0,
         resizeMode: 'contain', // Adjust as needed
     },
 });

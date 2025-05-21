@@ -1,47 +1,3 @@
-// import { View, Text, TouchableOpacity, ImageBackground } from 'react-native'
-// import React from 'react'
-// import { useRouter } from 'expo-router'
-// import usePathStore from '../PathStore';
-
-// const Summary = () => {
-//     const router = useRouter();
-//     const goNext = () => {
-//         router.push('../CalendarComponent')
-//     }
-//     const { journalData } = usePathStore();
-
-//     return (
-//         <View className="flex-1 items-center">
-//             <Text className="flex-1 text-center justify-center items-center text-[30px] font-bold mt-20" style={{ color: '#CDA68C' }}>
-//                 This is the summary: hello
-//                 Rose: {journalData.rose}
-//                 Bud: {journalData.bud}
-//                 Thorn: {journalData.thorn}
-//             </Text>
-
-//             <TouchableOpacity
-//                 onPress={goNext}
-//                 style={{
-//                     marginTop: 730,
-//                     alignSelf: 'flex-end',
-//                     marginRight: 145,
-//                     width: 100,
-//                     backgroundColor: '#FFEFBD',
-//                     padding: 15,
-//                     borderWidth: 2,
-//                     borderRadius: 20,
-//                     justifyContent: 'center',
-//                     alignItems: 'center',
-//                 }}
-//             >
-//                 <Text>Next</Text>
-//             </TouchableOpacity>
-//         </View>
-//     )
-// }
-
-// export default Summary
-
 import { View, Text, TouchableOpacity } from 'react-native';
 import React from 'react';
 import { useRouter } from 'expo-router';
@@ -89,7 +45,7 @@ const Summary = () => {
   };
 
   return (
-    <View style={{ flex: 1, alignItems: 'center', paddingTop: 60 }}>
+    <View style={{ flex: 1, alignItems: 'center', paddingTop: 60, backgroundColor: '#FFFCED' }}>
       <Text
         style={{
           fontSize: 28,
