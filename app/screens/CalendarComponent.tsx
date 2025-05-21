@@ -1,10 +1,11 @@
-import { View, Text, Image } from 'react-native';
+import { View, Text, Image, ScrollView } from 'react-native';
 import React, { useState } from 'react';
 import { Calendar } from 'react-native-calendars';
 import { TouchableOpacity } from 'react-native';
 // import { useNavigation, NavigationProp } from '@react-navigation/native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import AntDesign from '@expo/vector-icons/AntDesign';
+import CalendarJournalEntriesList from './CalendarJournalEntriesList';
 type RootStackParamList = {
   JournalEntry: { date: string };
 };
@@ -75,7 +76,7 @@ const CalendarComponent = () => {
 
         onDayPress={(day) => {
           setSelectedDate(day.dateString);
-            router.replace({ pathname: '/screens/JournalEntry', params: { date: day.dateString } });
+            // router.replace({ pathname: '/screens/JournalEntry', params: { date: day.dateString } });
         }}
 
         dayComponent={({ date, state }) => {
@@ -87,8 +88,9 @@ const CalendarComponent = () => {
             <TouchableOpacity
               onPress={() => {
                 if (date) {
-                  setSelectedDate(date.dateString);
-                  router.push({ pathname: '/screens/JournalEntry', params: { date: date.dateString } });
+                  if (selectedDate && selectedDate == date.dateString) setSelectedDate(null);
+                  else setSelectedDate(date.dateString);
+                  // router.push({ pathname: '/screens/JournalEntry', params: { date: date.dateString } });
                 }
               }}
               style={{
@@ -137,6 +139,8 @@ const CalendarComponent = () => {
           );
         }}
       />
+
+      <CalendarJournalEntriesList date={selectedDate} />
     </View>
   );
 };
