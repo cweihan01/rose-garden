@@ -59,6 +59,7 @@ const GardenScreen = () => {
   const maxScale = 1.75;
 
   const panGesture = Gesture.Pan()
+    .hitSlop({ left: -20 })
     .onStart(() => {
       initialPanX.value = panX.value;
       initialPanY.value = panY.value;
