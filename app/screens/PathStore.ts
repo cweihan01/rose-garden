@@ -1,5 +1,11 @@
 import { create } from 'zustand';
 
+interface JournalData {
+  rose?: string;
+  bud?: string;
+  thorn?: string;
+}
+
 interface PathStore {
     selectedPages: string[];
     addPage: (page: string) => void;
@@ -8,6 +14,11 @@ interface PathStore {
     getSelectedPages: () => string[];
     currentIndex: number;
     setCurrentIndex: (index: number) => void;
+
+    // for journal data 
+    journalData: JournalData;
+    setJournalData: (entry: Partial<JournalData>) => void;
+    resetJournalData: () => void;
 }
 
 const usePathStore = create<PathStore>((set, get) => ({
@@ -34,6 +45,11 @@ const usePathStore = create<PathStore>((set, get) => ({
   getSelectedPages: () => get().selectedPages,
   currentIndex: 0,
   setCurrentIndex: (index) => set({currentIndex: index}),
+
+  journalData: {},
+  setJournalData: (entry) => 
+    set((state) => ({ journalData: { ...state.journalData, ...entry } })),
+  resetJournalData: () => set({ journalData: {} }),
 }));
 
 export default usePathStore;

@@ -9,15 +9,19 @@ import GestureRecognizer from 'react-native-swipe-gestures';
 export default function BudEntry() {
     const router = useRouter();
     const { entryName } = useLocalSearchParams();
-    const { selectedPages, currentIndex, setCurrentIndex } = usePathStore();
+    const { setJournalData, selectedPages, currentIndex, setCurrentIndex } = usePathStore();
     const [inputValue, setInputValue] = useState('');
+    const [text, setText] = useState('');
+
 
     const goNext = () => {
         if (currentIndex < selectedPages.length - 1) {
+            setJournalData({ bud: text });
             console.log("Bud", currentIndex);
             router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex + 1]}`);
             setCurrentIndex(currentIndex + 1);
         } else {
+            setJournalData({ bud: text });
             router.replace('/screens/Rose-Bud-Thorn/Summary'); // End of flow
         }
     };
@@ -37,7 +41,6 @@ export default function BudEntry() {
     }
 
     return (
-        
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <View className="flex-1 justify-center" style={{ backgroundColor: '#FFFCED' }}>
             <View
@@ -68,7 +71,7 @@ export default function BudEntry() {
                         resizeMode="contain"
                     />
                 </View>
-                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718' }}>What's something you're looking forward to?</Text>
+                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718', textAlign: 'center' }}>What's something you're looking{'\n'} forward to?</Text>
                 <TextInput
                     style={{
                         fontFamily: 'Fredoka',
@@ -85,8 +88,8 @@ export default function BudEntry() {
                         textAlignVertical: 'top',
                         padding: 10,
                     }}
-                    value={inputValue}
-                    onChangeText={setInputValue}
+                    value={text}
+                    onChangeText={setText}
                     placeholder="Type here"
                     multiline
                     numberOfLines={5}
