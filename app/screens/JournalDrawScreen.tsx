@@ -58,7 +58,7 @@ const JournalDrawScreen = () => {
   });
 
   // Initialize text boxes hook
-  const { textBoxes, addTextBox, updateText, handleDrag, toggleEdit, dismissKeyboard } =
+  const { textBoxes, addTextBox, updateText, handleDrag, toggleEdit, dismissKeyboard, removeTextBox } =
     useTextBoxes();
 
   // UI state
@@ -70,7 +70,23 @@ const JournalDrawScreen = () => {
 
   // Initialize with showGallery
   const [showGallery, setShowGallery] = useState<boolean>(false);
+  
+  // Define type for gallery items
+  type GalleryItem = MediaLibrary.Asset | { id: string; isAddButton: true };
+  
+  // Separate state for device media library images and locally added images
   const [galleryImages, setGalleryImages] = useState<MediaLibrary.Asset[]>([]);
+  const [locallyAddedImages, setLocallyAddedImages] = useState<MediaLibrary.Asset[]>([]);
+  
+  // Create a custom type that extends MediaLibrary.Asset for gallery items
+  interface CustomGalleryItem extends Partial<MediaLibrary.Asset> {
+    id: string;
+    uri: string;
+    localUri?: string;
+    isAddButton?: boolean;
+  }
+  
+  // Update state to use the custom type
   const [previewImage, setPreviewImage] = useState<{
     uri: string;
     width: number;
@@ -228,6 +244,9 @@ const JournalDrawScreen = () => {
   // Load camera roll images
   const loadGalleryImages = async () => {
     try {
+      // Reset gallery images first to avoid showing stale data
+      setGalleryImages([]);
+      
       // Request permissions
       const { status } = await MediaLibrary.requestPermissionsAsync();
       if (status !== 'granted') {
@@ -235,56 +254,117 @@ const JournalDrawScreen = () => {
         return;
       }
 
-      // Get all assets from the camera roll
+      // Get all assets from the camera roll with improved options
       const { assets } = await MediaLibrary.getAssetsAsync({
-        first: 50, // Show more images
-        mediaType: 'photo',
-        sortBy: ['creationTime'],
+        first: 100, // Show more images for better selection
+        mediaType: MediaLibrary.MediaType.photo,
+        sortBy: [MediaLibrary.SortBy.creationTime],
       });
 
-      // Process the gallery images
+      if (!assets || assets.length === 0) {
+        Alert.alert('No Images', 'No images found in your photo library.');
+        return;
+      }
+
+      // Process the gallery images with more robust error handling
       const processedAssets = await Promise.all(
         assets.map(async (asset) => {
+          if (!asset || !asset.id) return null;
+          
           try {
             const assetInfo = await MediaLibrary.getAssetInfoAsync(asset.id);
-            const displayUri = assetInfo.localUri || assetInfo.uri || asset.uri;
+            // Use a more robust approach to get the local URI
+            const localUri = (assetInfo && assetInfo.localUri) || 
+                            (assetInfo && assetInfo.uri) || 
+                            (asset && asset.uri) || '';
+                            
+            if (!localUri) {
+              console.warn(`No valid URI found for asset ${asset.id}`);
+              return null;
+            }
+            
             return {
               ...asset,
-              displayUri,
+              localUri,
             };
           } catch (err) {
-            console.error('Error processing asset:', err);
-            return asset;
+            console.error(`Error processing asset ${asset.id}:`, err);
+            return null;
           }
         })
       );
 
-      setGalleryImages(processedAssets);
+      // Filter out null assets (those that failed to process)
+      const validAssets = processedAssets.filter(asset => asset !== null);
+      
+      // Get all URIs that have been added to the canvas already
+      const addedToCanvasUris = new Set();
+      drawing.images.forEach(image => {
+        if (image && image.uri) addedToCanvasUris.add(image.uri);
+      });
+      
+      // Show all valid library images in the gallery regardless of whether they're on canvas
+      // The "unique" constraint is now only about preventing duplicates in the gallery display
+      const uniqueAssets = validAssets.reduce((unique, asset) => {
+        if (!asset) return unique;
+        
+        // Check if this asset URI already exists in our unique collection
+        const assetUri = asset.localUri || asset.uri || '';
+        const isDuplicate = unique.some(item => 
+          (item.localUri && item.localUri === assetUri) ||
+          (item.uri && item.uri === assetUri)
+        );
+        
+        if (!isDuplicate) {
+          unique.push(asset);
+        }
+        
+        return unique;
+      }, []);
+      
+      // Now set the gallery to show ONLY library assets (not mixing with locallyAddedImages)
+      setGalleryImages(uniqueAssets);
       setShowGallery(true);
     } catch (err) {
       console.error('Error loading gallery images:', err);
-      Alert.alert('Error', 'Failed to load your images.');
+      Alert.alert('Error', 'Failed to load your images. Please try again.');
     }
   };
 
   // Helper to get a usable URI for the gallery thumbnail display
-  const getUsableImageUri = (item) => {
-    if (!item) return null;
-    // If we already processed this asset and added displayUri, use it
-    if (item.displayUri) {
-      return item.displayUri;
+  const getUsableImageUri = (item: CustomGalleryItem) => {
+    if (!item || item.isAddButton) return null;
+    // If we already processed this asset and added localUri, use it
+    if (item.localUri) {
+      return item.localUri;
     }
     // Otherwise fall back to the original URI
-    return item.uri;
+    return item.uri || null;
   };
 
   // Select image and add it to the canvas
-  const handleSelectImage = async (image: MediaLibrary.Asset) => {
+  const handleSelectImage = async (image: CustomGalleryItem) => {
+    if (!image || image.isAddButton) return;
+    
     try {
-      // Get the image info with error handling
-      const assetInfo = await MediaLibrary.getAssetInfoAsync(image.id);
-      // Use the most reliable URI options
-      let imageUri = image.displayUri || assetInfo.localUri || assetInfo.uri || image.uri;
+      // Make sure we have an ID before trying to get asset info
+      let imageUri = image.uri || ''; // Default to the image's uri with fallback to empty string
+      
+      if (image.id) {
+        try {
+          // Get the image info with error handling
+          const assetInfo = await MediaLibrary.getAssetInfoAsync(image.id);
+          // Use the most reliable URI options with safe access
+          imageUri = (image && image.localUri) || 
+                    (assetInfo && assetInfo.localUri) || 
+                    (assetInfo && assetInfo.uri) || 
+                    (image && image.uri) || 
+                    '';
+        } catch (infoErr) {
+          console.warn('Error getting asset info, using direct URI:', infoErr);
+          // Continue with the default URI if assetInfo fails
+        }
+      }
 
       // Fall back to file system for problematic URLs if needed
       if (imageUri && imageUri.startsWith('ph://')) {
@@ -301,55 +381,87 @@ const JournalDrawScreen = () => {
           imageUri = fileUri;
         } catch (fileErr) {
           console.error('Error copying file from photo library:', fileErr);
+          // Continue with the original URI if file system operations fail
         }
       }
 
-      // Check if we have a valid URI
+      // Check if we have a valid URI at this point
       if (!imageUri) {
         Alert.alert('Error', 'Unable to access the selected image.');
         return;
       }
 
-      // Get image size
-      Image.getSize(
-        imageUri,
-        (imgWidth, imgHeight) => {
-          // Calculate the size to fit on canvas while maintaining aspect ratio
-          const maxSize = Math.min(width, height) * 0.5; // Max 50% of screen dimension
-          const aspectRatio = imgWidth / imgHeight;
+      // Note: We no longer check for duplicates here since we want to allow
+      // adding the same image multiple times to the canvas
 
-          let displayWidth, displayHeight;
+      // Get image size with error handling
+      try {
+        Image.getSize(
+          imageUri,
+          (imgWidth, imgHeight) => {
+            try {
+              // Calculate the size to fit on canvas while maintaining aspect ratio
+              const maxSize = Math.min(width, height) * 0.5; // Max 50% of screen dimension
+              const aspectRatio = imgWidth / imgHeight;
 
-          if (aspectRatio > 1) {
-            // Width is larger than height
-            displayWidth = maxSize;
-            displayHeight = maxSize / aspectRatio;
-          } else {
-            // Height is larger than or equal to width
-            displayHeight = maxSize;
-            displayWidth = maxSize * aspectRatio;
+              let displayWidth, displayHeight;
+
+              if (aspectRatio > 1) {
+                // Width is larger than height
+                displayWidth = maxSize;
+                displayHeight = maxSize / aspectRatio;
+              } else {
+                // Height is larger than or equal to width
+                displayHeight = maxSize;
+                displayWidth = maxSize * aspectRatio;
+              }
+
+              // Place in center of canvas
+              const x = (width - displayWidth) / 2;
+              const y = (height - displayHeight) / 2;
+
+              // Add image to drawing
+              drawing.addImage(imageUri, x, y, displayWidth, displayHeight);
+              setShowGallery(false);
+
+              // Clear animation values
+              translateX.setValue(0);
+              translateY.setValue(0);
+              scale.setValue(1);
+              rotate.setValue(0);
+              lastOffset.current = { x: 0, y: 0, scale: 1, rotation: 0 };
+
+              // Add the image to locally added images
+              const newGalleryImage: MediaLibrary.Asset = {
+                id: `local_${Date.now()}`,
+                uri: imageUri,
+                localUri: imageUri,
+                width: imgWidth || 800,
+                height: imgHeight || 600,
+                creationTime: Date.now(),
+                modificationTime: Date.now(), // Required property
+                duration: 0, // Required property
+                filename: `image_${Date.now()}.jpg`,
+                mediaType: 'photo',
+              };
+
+              // Update both state variables in a single render cycle
+              const updatedLocalImages = [newGalleryImage, ...locallyAddedImages];
+              setLocallyAddedImages(updatedLocalImages);
+            } catch (layoutErr) {
+              console.error('Error calculating image layout:', layoutErr);
+              Alert.alert('Error', 'Failed to process the selected image layout.');
+            }
+          },
+          (error) => {
+            console.error('Error getting image size:', error);
+            Alert.alert('Error', 'Failed to process the selected image dimensions.');
           }
-
-          // Place in center of canvas
-          const x = (width - displayWidth) / 2;
-          const y = (height - displayHeight) / 2;
-
-          // Add image to drawing
-          drawing.addImage(imageUri, x, y, displayWidth, displayHeight);
-          setShowGallery(false);
-
-          // Clear animation values
-          translateX.setValue(0);
-          translateY.setValue(0);
-          scale.setValue(1);
-          rotate.setValue(0);
-          lastOffset.current = { x: 0, y: 0, scale: 1, rotation: 0 };
-        },
-        (error) => {
-          console.error('Error getting image size:', error);
-          Alert.alert('Error', 'Failed to process the selected image.');
-        }
-      );
+        );
+      } catch (getImageSizeErr) {
+        console.error('Error with Image.getSize call:', getImageSizeErr);
+        Alert.alert('Error', 'Failed to load the selected image.');
+      }
     } catch (err) {
       console.error('Error selecting image:', err);
       Alert.alert('Error', 'Failed to add the selected image to your drawing.');
@@ -360,6 +472,7 @@ const JournalDrawScreen = () => {
   const handleGalleryButtonClick = () => {
     setActiveTool('gallery');
     setShowDrawTools(false);
+    
     loadGalleryImages();
   };
 
@@ -544,8 +657,10 @@ const JournalDrawScreen = () => {
     );
   };
 
-  // Delete an image from the canvas
+  // Delete an image from the canvas - modified to be used with long press
   const handleDeleteImage = (imageId: string) => {
+    if (!imageId) return; // Safety check for empty IDs
+    
     Alert.alert(
       'Delete Image',
       'Are you sure you want to remove this image?',
@@ -553,6 +668,23 @@ const JournalDrawScreen = () => {
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => {
           drawing.removeImage(imageId);
+          
+          // Also remove from locally added images if it's there
+          setLocallyAddedImages(prev => prev.filter(img => img.id !== imageId));
+        }},
+      ]
+    );
+  };
+
+  // Add a handler for long-press on text boxes
+  const handleLongPressTextBox = (id: number) => {
+    Alert.alert(
+      'Delete Text Box',
+      'Are you sure you want to remove this text box?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => {
+          removeTextBox(id);
         }},
       ]
     );
@@ -680,7 +812,7 @@ const JournalDrawScreen = () => {
           <View style={styles.galleryGrid}>
             <FlatList
               contentContainerStyle={styles.galleryFlatListContent}
-              data={[{ id: 'add_more', isAddButton: true }, ...galleryImages]}
+              data={[{ id: 'add_more', isAddButton: true, uri: '' } as CustomGalleryItem, ...galleryImages]}
               numColumns={3}
               keyExtractor={(item) => item.id || 'empty'}
               renderItem={({ item }) => {
@@ -694,39 +826,67 @@ const JournalDrawScreen = () => {
                             mediaTypes: ImagePicker.MediaTypeOptions.Images,
                             allowsEditing: false,
                             quality: 1,
+                            allowsMultipleSelection: true, // Enable multiple selection
+                            selectionLimit: 10, // Limit to 10 images at once for performance
                           });
 
                           if (!result.canceled && result.assets && result.assets.length > 0) {
-                            const selectedAsset = result.assets[0];
-                            const uri = selectedAsset.uri;
-
-                            Image.getSize(
-                              uri,
-                              (imgWidth, imgHeight) => {
-                                const maxSize = Math.min(width, height) * 0.5;
-                                const aspectRatio = imgWidth / imgHeight;
-
-                                let displayWidth, displayHeight;
-
-                                if (aspectRatio > 1) {
-                                  displayWidth = maxSize;
-                                  displayHeight = maxSize / aspectRatio;
-                                } else {
-                                  displayHeight = maxSize;
-                                  displayWidth = maxSize * aspectRatio;
-                                }
-
-                                const x = (width - displayWidth) / 2;
-                                const y = (height - displayHeight) / 2;
-
-                                drawing.addImage(uri, x, y, displayWidth, displayHeight);
-                                setShowGallery(false);
-                              },
-                              (error) => {
-                                console.error('Error getting image size:', error);
-                                Alert.alert('Error', 'Failed to process the selected image.');
+                            // Filter out duplicates while processing
+                            const newAssets = [];
+                            const duplicates = [];
+                            
+                            // Get existing gallery URIs for duplicate detection
+                            const existingGalleryUris = new Set();
+                            galleryImages.forEach(img => {
+                              if (img.uri) existingGalleryUris.add(img.uri);
+                              if (img.localUri) existingGalleryUris.add(img.localUri);
+                            });
+                            
+                            // Process each selected asset
+                            for (const selectedAsset of result.assets) {
+                              const uri = selectedAsset.uri;
+                              
+                              // Check if this image already exists in the gallery
+                              if (existingGalleryUris.has(uri)) {
+                                duplicates.push(uri);
+                                continue; // Skip this duplicate
                               }
-                            );
+                              
+                              // Create a new gallery image object with all required properties
+                              const newGalleryImage: MediaLibrary.Asset = {
+                                id: `local_${Date.now()}_${newAssets.length}`, // Ensure unique ID
+                                uri: uri,
+                                localUri: uri,
+                                width: selectedAsset.width || 800,
+                                height: selectedAsset.height || 600,
+                                creationTime: Date.now(),
+                                modificationTime: Date.now(),
+                                duration: 0,
+                                filename: selectedAsset.fileName || `image_${Date.now()}.jpg`,
+                                mediaType: 'photo',
+                              };
+                              
+                              newAssets.push(newGalleryImage);
+                              existingGalleryUris.add(uri); // Add to set to prevent duplicates even among new selections
+                            }
+                            
+                            // Only proceed if we have non-duplicate images
+                            if (newAssets.length > 0) {
+                              // Also add these to locally added images for tracking
+                              setLocallyAddedImages(prev => [...newAssets, ...prev]);
+                              
+                              // Update gallery images with functional update, appending at the BEGINNING for visibility
+                              setGalleryImages(prevImages => [...newAssets, ...prevImages]);
+                            }
+                            
+                            // Inform user about duplicates if any were found
+                            if (duplicates.length > 0) {
+                              Alert.alert(
+                                "Duplicate Images", 
+                                `${duplicates.length} image(s) were already in your gallery and were skipped.`,
+                                [{ text: "OK" }]
+                              );
+                            }
                           }
                         } catch (err) {
                           console.error('Error picking image:', err);
@@ -846,93 +1006,139 @@ const JournalDrawScreen = () => {
                   width: image.width,
                   height: image.height,
                   borderWidth: drawing.selectedImageId === image.id ? 2 : 0,
-                  borderColor: '#2F5639',
-                  borderStyle: 'dashed',
-                  zIndex: image.zIndex || 1,
+                  borderColor: '#4CAF50',
+                  borderRadius: 4,
                 }}
               >
-                {drawing.selectedImageId === image.id ? (
-                  <RotationGestureHandler
-                    ref={rotationRef}
-                    onGestureEvent={onRotateGestureEvent}
-                    onHandlerStateChange={(event) => onGestureStateChange(event, 'rotate')}
-                  >
-                    <Animated.View style={{ flex: 1 }}>
-                      <PinchGestureHandler
-                        ref={pinchRef}
-                        onGestureEvent={onPinchGestureEvent}
-                        onHandlerStateChange={(event) => onGestureStateChange(event, 'pinch')}
+                <TouchableWithoutFeedback
+                  onLongPress={() => handleDeleteImage(image.id)}
+                  delayLongPress={300}
+                >
+                  <View style={{ width: '100%', height: '100%' }}>
+                    {drawing.selectedImageId === image.id ? (
+                      <RotationGestureHandler
+                        onGestureEvent={onRotateGestureEvent}
+                        onHandlerStateChange={(event) => onGestureStateChange(event, 'rotate')}
+                        ref={rotationRef}
                       >
                         <Animated.View style={{ flex: 1 }}>
-                          <PanGestureHandler
-                            ref={panRef}
-                            onGestureEvent={onPanGestureEvent}
-                            onHandlerStateChange={(event) => onGestureStateChange(event, 'pan')}
+                          <PinchGestureHandler
+                            onGestureEvent={onPinchGestureEvent}
+                            onHandlerStateChange={(event) => onGestureStateChange(event, 'pinch')}
+                            ref={pinchRef}
                           >
-                            <Animated.View
-                              style={{
-                                flex: 1,
-                                transform: [
-                                  { translateX },
-                                  { translateY },
-                                  {
-                                    rotate: rotate.interpolate({
-                                      inputRange: [-Math.PI, Math.PI],
-                                      outputRange: [`${-Math.PI}rad`, `${Math.PI}rad`],
-                                    }),
-                                  },
-                                  { scale },
-                                ],
-                              }}
-                            >
-                              <Image
-                                source={{ uri: image.uri }}
-                                style={{
-                                  width: '100%',
-                                  height: '100%',
-                                  transform: [
-                                    { rotate: `${image.rotation || 0}rad` },
-                                    { scale: image.scale || 1 },
-                                  ],
-                                }}
-                                resizeMode="contain"
-                              />
+                            <Animated.View style={{ flex: 1 }}>
+                              <PanGestureHandler
+                                onGestureEvent={onPanGestureEvent}
+                                onHandlerStateChange={(event) => onGestureStateChange(event, 'pan')}
+                                ref={panRef}
+                              >
+                                <Animated.View
+                                  style={{
+                                    flex: 1,
+                                    transform: [
+                                      { translateX },
+                                      { translateY },
+                                      {
+                                        rotate: rotate.interpolate({
+                                          inputRange: [-Math.PI, Math.PI],
+                                          outputRange: [`${-Math.PI}rad`, `${Math.PI}rad`],
+                                        }),
+                                      },
+                                      { scale },
+                                    ],
+                                  }}
+                                >
+                                  <Image
+                                    source={{ uri: image.uri }}
+                                    style={{
+                                      width: '100%',
+                                      height: '100%',
+                                      transform: [
+                                        { rotate: `${image.rotation || 0}rad` },
+                                        { scale: image.scale || 1 },
+                                      ],
+                                    }}
+                                    resizeMode="contain"
+                                  />
+                                </Animated.View>
+                              </PanGestureHandler>
                             </Animated.View>
-                          </PanGestureHandler>
+                          </PinchGestureHandler>
                         </Animated.View>
-                      </PinchGestureHandler>
-                    </Animated.View>
-                  </RotationGestureHandler>
-                ) : (
-                  <TouchableOpacity
-                    style={{ width: '100%', height: '100%' }}
-                    onPress={() => drawing.selectImage(image.id)}
-                  >
-                    <Image
-                      source={{ uri: image.uri }}
+                      </RotationGestureHandler>
+                    ) : (
+                      <TouchableOpacity
+                        style={{ width: '100%', height: '100%' }}
+                        onPress={() => drawing.selectImage(image.id)}
+                        onLongPress={() => handleDeleteImage(image.id)}
+                        delayLongPress={500}
+                      >
+                        <Image
+                          source={{ uri: image.uri }}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            transform: [
+                              { scale: image.scale || 1 },
+                              { rotate: `${(image.rotation || 0)}rad` },
+                            ],
+                          }}
+                          resizeMode="contain"
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </TouchableWithoutFeedback>
+              </View>
+            ))}
+            {/* Render text boxes */}
+            {textBoxes.map((box) => (
+              <View
+                key={box.id}
+                style={{
+                  position: 'absolute',
+                  left: box.x,
+                  top: box.y,
+                  minWidth: 100,
+                  minHeight: 40,
+                  padding: 8,
+                  backgroundColor: box.editing ? 'rgba(255, 255, 255, 0.9)' : 'transparent',
+                  borderWidth: box.editing ? 1 : 0,
+                  borderColor: '#ccc',
+                  borderRadius: 4,
+                }}
+              >
+                <TouchableOpacity
+                  onPress={() => toggleEdit(box.id)}
+                  onLongPress={() => handleLongPressTextBox(box.id)}
+                  delayLongPress={500}
+                >
+                  {box.editing ? (
+                    <TextInput
                       style={{
-                        width: '100%',
-                        height: '100%',
-                        transform: [
-                          { scale: image.scale || 1 },
-                          { rotate: `${(image.rotation || 0)}rad` },
-                        ],
+                        fontSize: 18,
+                        color: '#000',
+                        padding: 0,
+                        margin: 0,
                       }}
-                      resizeMode="contain"
+                      value={box.text}
+                      onChangeText={(text) => updateText(box.id, text)}
+                      multiline
+                      autoFocus
+                      onBlur={() => toggleEdit(box.id)}
                     />
-                  </TouchableOpacity>
-                )}
-
-                {drawing.selectedImageId === image.id && (
-                  <TouchableOpacity
-                    style={styles.deleteImageButton}
-                    onPress={() => handleDeleteImage(image.id)}
-                  >
-                    <View style={styles.deleteImageButtonInner}>
-                      <Ionicons name="close" size={16} color="#FFF" />
-                    </View>
-                  </TouchableOpacity>
-                )}
+                  ) : (
+                    <Text
+                      style={{
+                        fontSize: 18,
+                        color: '#000',
+                      }}
+                    >
+                      {box.text}
+                    </Text>
+                  )}
+                </TouchableOpacity>
               </View>
             ))}
           </View>
@@ -1276,21 +1482,5 @@ const styles = StyleSheet.create({
     margin: 4,
     backgroundColor: '#fff',
     borderRadius: 15,
-  },
-  deleteImageButton: {
-    position: 'absolute',
-    top: -12,
-    right: -12,
-    width: 24,
-    height: 24,
-    zIndex: 10,
-  },
-  deleteImageButtonInner: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#FF3B30',
-    justifyContent: 'center',
-    alignItems: 'center',
   },
 });
