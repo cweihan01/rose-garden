@@ -32,7 +32,6 @@ const Summary = () => {
                 >
                     <Text>Next</Text>
                 </TouchableOpacity>
-                {/* <Text>Summary of rose, bud, thorn</Text> */}
             </ImageBackground>
         </View>
     )

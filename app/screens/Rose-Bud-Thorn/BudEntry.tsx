@@ -68,7 +68,7 @@ export default function BudEntry() {
                         resizeMode="contain"
                     />
                 </View>
-                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718' }}>What's going well?</Text>
+                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718' }}>What's something you're looking forward to?</Text>
                 <TextInput
                     style={{
                         fontFamily: 'Fredoka',

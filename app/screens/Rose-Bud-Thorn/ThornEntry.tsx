@@ -68,7 +68,7 @@ export default function ThornEntry() {
                         resizeMode="contain"
                     />
                 </View>
-                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718' }}>What's going well?</Text>
+                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718' }}>What didn't go well?</Text>
                 <TextInput
                     style={{
                         fontFamily: 'Fredoka',
