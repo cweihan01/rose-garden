@@ -116,12 +116,12 @@ export default function RoseBudThorn() {
                         router.push('/screens/CalendarComponent')
                     }
                 >
-                    <Text className="text-[#471718] text-xl" style={{ fontFamily: 'Fredoka' }}>Skip</Text>
+                    <Text style={{ fontFamily: 'Fredoka', color: '#471718', fontSize: 18 }}>Skip</Text>
                 </TouchableOpacity>
             </View>
 
-            <View className="flex-1 items-center" style={{ position: 'absolute', top: 120, width: '100%' }}>
-                <Text className="text-xl" style={{ fontFamily: 'Fredoka' }}>
+            <View className="flex-1 items-center" style={{ position: 'absolute', top: 100, width: '100%'}}>
+                <Text style={{ fontFamily: 'Fredoka', textAlign: 'center', fontSize: 24, color: '#471718'}}>
                     Good Evening! {'\n'}What would you like to journal about today?
                 </Text>
             </View>
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
         height: 180,
         borderRadius: 90,
         top: 220,
-        left: 102,
+        left: 99,
     },
     secondButton: {
         position: 'absolute',
