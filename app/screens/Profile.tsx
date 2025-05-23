@@ -1,17 +1,19 @@
-import { View, Text, TouchableOpacity, TextInput, Image, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
+import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
+import { Ionicons } from '@expo/vector-icons';
+
 
 export default function ProfileScreen() {
   const router = useRouter();
 
   return (
-    <View className="flex-1 bg-[#FCF8E8] px-6 pt-12">
+    <View className="flex-1 items-center justify-center bg-[#F9E9D7] p-4">
       {/* Back Button */}
       <TouchableOpacity
         onPress={() => router.back()}
         className="h-10 w-10 items-center justify-center">
-        <Text className="text-3xl text-[#D1A178]">{'←'}</Text>
+        <Ionicons name="chevron-back" size={28} color="#2F5639" />
       </TouchableOpacity>
 
       {/* Profile Header */}
