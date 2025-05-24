@@ -266,14 +266,14 @@ const JournalDrawScreen = () => {
         return;
       }
 
-      // Process the gallery images with more robust error handling
+      // Process the gallery images
       const processedAssets = await Promise.all(
         assets.map(async (asset) => {
           if (!asset || !asset.id) return null;
           
           try {
             const assetInfo = await MediaLibrary.getAssetInfoAsync(asset.id);
-            // Use a more robust approach to get the local URI
+            // Get the local URI
             const localUri = (assetInfo && assetInfo.localUri) || 
                             (assetInfo && assetInfo.uri) || 
                             (asset && asset.uri) || '';
@@ -308,7 +308,7 @@ const JournalDrawScreen = () => {
       const uniqueAssets = validAssets.reduce((unique, asset) => {
         if (!asset) return unique;
         
-        // Check if this asset URI already exists in our unique collection
+        // Check if this asset URI already exists in our collection
         const assetUri = asset.localUri || asset.uri || '';
         const isDuplicate = unique.some(item => 
           (item.localUri && item.localUri === assetUri) ||
@@ -322,7 +322,7 @@ const JournalDrawScreen = () => {
         return unique;
       }, []);
       
-      // Now set the gallery to show ONLY library assets (not mixing with locallyAddedImages)
+      // Set the gallery to show only library assets (not mixing with locallyAddedImages)
       setGalleryImages(uniqueAssets);
       setShowGallery(true);
     } catch (err) {
@@ -372,7 +372,7 @@ const JournalDrawScreen = () => {
           const { FileSystem } = require('expo-file-system');
           // Create a unique filename in the app's cache directory
           const fileUri = `${FileSystem.cacheDirectory}temp_${Date.now()}.jpg`;
-          // Copy the asset to our local cache as a file
+          // Copy the asset to local cache as a file
           await FileSystem.copyAsync({
             from: imageUri,
             to: fileUri,
@@ -390,9 +390,6 @@ const JournalDrawScreen = () => {
         Alert.alert('Error', 'Unable to access the selected image.');
         return;
       }
-
-      // Note: We no longer check for duplicates here since we want to allow
-      // adding the same image multiple times to the canvas
 
       // Get image size with error handling
       try {
