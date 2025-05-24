@@ -11,7 +11,6 @@ type RootStackParamList = {
 };
 
 const CalendarComponent = () => {
-
   const router = useRouter();
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -32,29 +31,35 @@ const CalendarComponent = () => {
 
   const goBack = () => {
     router.replace('/');
-  }
+  };
 
   const goGarden = () => {
     router.replace('/screens/GardenScreen');
-  }
+  };
 
   return (
-    <View className="flex-1 w-[100%] h-[100%] justify-center overflow-hiddens" style={{ backgroundColor: "#FFFCED"}}>
-      
-      <TouchableOpacity onPress={goBack} style={{ position: 'absolute', top: 100, left: 30 }}>
+    <View
+      className="flex-column h-[100%] w-[100%] flex-1"
+      style={{ backgroundColor: '#FFFCED', paddingVertical: 10 }}>
+      <View
+        className="flex-row items-center justify-between"
+        style={{ paddingVertical: 8, paddingHorizontal: 16 }}>
+        <TouchableOpacity onPress={goBack}>
           <AntDesign name="left" size={40} color="#CDA68C" />
-      </TouchableOpacity>
+        </TouchableOpacity>
 
-      <TouchableOpacity onPress={goGarden} style={{ position: 'absolute', top: 120, left: 280 }}>
+        <TouchableOpacity onPress={goGarden}>
           <Text>Garden View</Text>
-      </TouchableOpacity>
-      
+        </TouchableOpacity>
+      </View>
+
       <Calendar
         style={{
           borderRadius: 10,
           borderWidth: 1,
           borderColor: '#3B3B3B',
-          margin: 20,
+          marginVertical: 10,
+          marginHorizontal: 14,
           padding: 19,
         }}
         theme={{
@@ -73,12 +78,9 @@ const CalendarComponent = () => {
           textDayHeaderFontSize: 14,
           textDayHeaderFontWeight: 600,
         }}
-
         onDayPress={(day) => {
           setSelectedDate(day.dateString);
-            // router.replace({ pathname: '/screens/JournalEntry', params: { date: day.dateString } });
         }}
-
         dayComponent={({ date, state }) => {
           const image = date ? markedDaysWithImages[date.dateString] : undefined;
           const isSelected = date?.dateString === selectedDate;
@@ -88,16 +90,15 @@ const CalendarComponent = () => {
             <TouchableOpacity
               onPress={() => {
                 if (date) {
+                  // Allow unselecting a calendar date
                   if (selectedDate && selectedDate == date.dateString) setSelectedDate(null);
                   else setSelectedDate(date.dateString);
-                  // router.push({ pathname: '/screens/JournalEntry', params: { date: date.dateString } });
                 }
               }}
               style={{
                 width: 45,
                 height: 45,
                 justifyContent: 'center',
-                
                 alignItems: 'center',
                 position: 'relative',
                 backgroundColor: isSelected
@@ -106,8 +107,7 @@ const CalendarComponent = () => {
                     ? '#ffffff' // distinguish today's color
                     : 'transparent',
                 borderRadius: 25,
-              }}
-            >
+              }}>
               {image && (
                 <Image
                   source={image}
@@ -123,16 +123,12 @@ const CalendarComponent = () => {
               )}
               <Text
                 style={{
-                  color:
-                    state === 'disabled'
-                      ? '#ffffff'
-                      : '#3B3B3B',
+                  color: state === 'disabled' ? '#ffffff' : '#3B3B3B',
                   fontWeight: 'bold',
                   zIndex: 1,
                   fontSize: 16,
                   fontFamily: 'Fredoka',
-                }}
-              >
+                }}>
                 {date?.day ?? ''}
               </Text>
             </TouchableOpacity>
@@ -140,7 +136,9 @@ const CalendarComponent = () => {
         }}
       />
 
-      <CalendarJournalEntriesList date={selectedDate} />
+      <View style={{ flex: 1 }}>
+        <CalendarJournalEntriesList date={selectedDate} />
+      </View>
     </View>
   );
 };

@@ -55,8 +55,8 @@ export default function CalendarJournalEntriesList({ date }: Props) {
       data={entries}
       keyExtractor={(e) => e.id.toString()}
       onViewableItemsChanged={onViewableItemsChanged}
-      viewabilityConfig={{ viewAreaCoveragePercentThreshold: 80 }}
-      contentContainerStyle={{ paddingVertical: 10 }}
+      viewabilityConfig={{ viewAreaCoveragePercentThreshold: 75 }}
+      contentContainerStyle={{ paddingBottom: 4 }}
       renderItem={({ item, index }) => {
         // Increase size of card in view slightly
         const scale = index === activeIndex ? 1 : 0.95;
