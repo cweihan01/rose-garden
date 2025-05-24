@@ -1,14 +1,11 @@
-import { View, Text, Image, ScrollView } from 'react-native';
-import React, { useState } from 'react';
-import { Calendar } from 'react-native-calendars';
-import { TouchableOpacity } from 'react-native';
-// import { useNavigation, NavigationProp } from '@react-navigation/native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
 import AntDesign from '@expo/vector-icons/AntDesign';
+import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { View, Text, Image, SafeAreaView, TouchableOpacity } from 'react-native';
+import { Calendar } from 'react-native-calendars';
+// import { useNavigation, NavigationProp } from '@react-navigation/native';
+
 import CalendarJournalEntriesList from './CalendarJournalEntriesList';
-type RootStackParamList = {
-  JournalEntry: { date: string };
-};
 
 const CalendarComponent = () => {
   const router = useRouter();
@@ -38,7 +35,7 @@ const CalendarComponent = () => {
   };
 
   return (
-    <View
+    <SafeAreaView
       className="flex-column h-[100%] w-[100%] flex-1"
       style={{ backgroundColor: '#FFFCED', paddingVertical: 10 }}>
       <View
@@ -91,7 +88,7 @@ const CalendarComponent = () => {
               onPress={() => {
                 if (date) {
                   // Allow unselecting a calendar date
-                  if (selectedDate && selectedDate == date.dateString) setSelectedDate(null);
+                  if (selectedDate && selectedDate === date.dateString) setSelectedDate(null);
                   else setSelectedDate(date.dateString);
                 }
               }}
@@ -139,7 +136,7 @@ const CalendarComponent = () => {
       <View style={{ flex: 1 }}>
         <CalendarJournalEntriesList date={selectedDate} />
       </View>
-    </View>
+    </SafeAreaView>
   );
 };
 
