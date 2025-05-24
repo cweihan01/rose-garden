@@ -45,7 +45,10 @@ const usePathStore = create<PathStore>((set, get) => ({
   resetPages: () => set({ selectedPages: [] }), // Clear all selected pages
   getSelectedPages: () => get().selectedPages,
   currentIndex: 0,
-  setCurrentIndex: (index) => set({currentIndex: index}),
+  setCurrentIndex: (index) => {
+  console.log('Current Index set to:', index);
+  set({ currentIndex: index });
+},
 
   journalData: {},
   setJournalData: (entry) => 

@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, Image } from 'react-native';
 import React from 'react';
 import { useRouter } from 'expo-router';
 import usePathStore from '../PathStore';
@@ -9,57 +9,86 @@ const Summary = () => {
     router.push('../CalendarComponent');
   };
 
+  const roseImage = require('assets/rose-write-icon.png');
+  const budImage = require('assets/bud-write-icon.png');
+  const thornImage = require('assets/thorn-write-icon.png');
+
   const { journalData } = usePathStore();
 
-  const renderEntry = (label: string, value?: string) => {
+  const renderEntry = (value?: string, image?: any) => {
     if (!value) return null;
+
     return (
       <View
         style={{
-          backgroundColor: '#FFF2E3',
-          borderWidth: 2,
-          borderColor: '#CDA68C',
-          borderRadius: 16,
-          padding: 16,
+          flexDirection: 'row',
+          alignItems: 'center',
           marginVertical: 10,
-          width: '90%',
-          shadowColor: '#000',
-          shadowOpacity: 0.1,
-          shadowOffset: { width: 0, height: 2 },
-          shadowRadius: 4,
+          marginHorizontal: 30,
         }}
       >
-        <Text
+        {/* Circular image container */}
+        <View
           style={{
-            fontSize: 18,
-            fontWeight: 'bold',
-            marginBottom: 6,
-            color: '#471718',
+            width: 105,
+            height: 105,
+            borderRadius: 65,
+            borderWidth: 2,
+            borderColor: '#CDA68C',
+            justifyContent: 'center',
+            alignItems: 'center',
+            backgroundColor: '#fff',
           }}
         >
-          {label}
-        </Text>
-        <Text style={{ fontSize: 16, color: '#471718' }}>{value}</Text>
+          <Image
+            source={image}
+            style={{
+              width: 90,
+              height: 90,
+              borderRadius: 50,
+              resizeMode: 'contain',
+            }}
+          />
+        </View>
+
+        {/* Text box */}
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'white',
+            borderWidth: 2,
+            borderColor: '#CDA68C',
+            borderRadius: 16,
+            padding: 16,
+            marginLeft: 16,
+          }}
+        >
+          <Text style={{ fontSize: 16, color: '#471718', fontFamily: 'Fredoka' }}>{value}</Text>
+        </View>
       </View>
     );
   };
+
+
 
   return (
     <View style={{ flex: 1, alignItems: 'center', paddingTop: 60, backgroundColor: '#FFFCED' }}>
       <Text
         style={{
+          marginTop: 40,
           fontSize: 28,
           fontWeight: 'bold',
-          color: '#CDA68C',
+          color: 'black',
           marginBottom: 20,
+          fontFamily: 'Fredoka',
         }}
       >
-        Your Summary
+        Summary
       </Text>
 
-      {renderEntry('🌹 Rose', journalData.rose)}
-      {renderEntry('🌱 Bud', journalData.bud)}
-      {renderEntry('🌵 Thorn', journalData.thorn)}
+      {renderEntry(journalData.rose, roseImage)}
+      {renderEntry(journalData.bud, budImage)}
+      {renderEntry(journalData.thorn, thornImage)}
 
       <TouchableOpacity
         onPress={goNext}

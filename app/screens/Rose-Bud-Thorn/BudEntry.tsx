@@ -69,7 +69,7 @@ export default function BudEntry() {
                     />
                     <Image
                         source={require('../../../assets/bud-write-icon.png')}
-                        style={{ width: 100, height: 100, position: 'absolute', top: 40 }}
+                        style={{ width: 145, height: 145, position: 'absolute', top: 20 }}
                         resizeMode="contain"
                     />
                 </View>

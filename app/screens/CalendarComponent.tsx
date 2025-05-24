@@ -5,6 +5,7 @@ import { TouchableOpacity } from 'react-native';
 // import { useNavigation, NavigationProp } from '@react-navigation/native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import AntDesign from '@expo/vector-icons/AntDesign';
+import usePathStore from './PathStore';
 type RootStackParamList = {
   JournalEntry: { date: string };
 };
@@ -12,6 +13,7 @@ type RootStackParamList = {
 const CalendarComponent = () => {
 
   const router = useRouter();
+  const { currentIndex, setCurrentIndex } = usePathStore()
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const today = new Date().toISOString().split('T')[0];
@@ -30,6 +32,7 @@ const CalendarComponent = () => {
   };
 
   const goBack = () => {
+    setCurrentIndex(0);
     router.replace('/');
   }
 
@@ -47,7 +50,9 @@ const CalendarComponent = () => {
       <TouchableOpacity onPress={goGarden} style={{ position: 'absolute', top: 120, left: 280 }}>
           <Text>Garden View</Text>
       </TouchableOpacity>
+
       
+
       <Calendar
         style={{
           borderRadius: 10,
