@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { eq, and, or } from 'drizzle-orm';
 import * as SQLite from 'expo-sqlite';
-import { userTable, tagTable, freeformTable, flowerTable, plantedFlowerTable } from './schema';
+import { userTable, tagTable, freeformTable, flowerTable, plantedFlowerTable, journalEntryTable } from './schema';
 
 const expo = SQLite.openDatabaseSync('rose-garden.db');
 const db = drizzle(expo);
@@ -24,6 +24,20 @@ export const addUser = async (user: NewUser) => {
 export const getUser = async () => {
   const [u] = await db.select().from(userTable).limit(1);
   return u;
+};
+
+///////////////////////////////////////////////////////////////////////////////
+// 3. Journal Entry API
+///////////////////////////////////////////////////////////////////////////////
+export type JournalEntryRow = typeof journalEntryTable.$inferSelect;
+
+/** Get all journal entries. */
+export const getJournalEntries = async (date?: string): Promise<JournalEntryRow[]> => {
+  const query = db.select().from(journalEntryTable);
+  if (date) {
+    query.where(eq(journalEntryTable.date, date));
+  }
+  return query;
 };
 
 ///////////////////////////////////////////////////////////////////////////////
