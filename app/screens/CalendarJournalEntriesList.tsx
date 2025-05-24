@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { View, Text, TouchableOpacity, FlatList, ViewToken, Animated } from 'react-native';
 import { useRouter } from 'expo-router';
-import { getJournalEntries, getJournalEntriesByMonth, JournalEntryRow } from 'db/api';
+import { getJournalEntriesByMonth, JournalEntryRow } from 'db/api';
 import CalendarJournalEntryCard from './CalendarJournalEntryCard';
 
 type Props = {
