@@ -1,6 +1,6 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Image, SafeAreaView, TouchableOpacity } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 // import { useNavigation, NavigationProp } from '@react-navigation/native';
@@ -11,6 +11,9 @@ const CalendarComponent = () => {
   const router = useRouter();
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [currentYear, setCurrentYear] = useState<number>(new Date().getFullYear());
+  const [currentMonth, setCurrentMonth] = useState<number>(new Date().getMonth() + 1);
+
   const today = new Date().toISOString().split('T')[0];
 
   // background rose images
@@ -78,6 +81,10 @@ const CalendarComponent = () => {
         onDayPress={(day) => {
           setSelectedDate(day.dateString);
         }}
+        onMonthChange={({ year, month }) => {
+          setCurrentYear(year);
+          setCurrentMonth(month);
+        }}
         dayComponent={({ date, state }) => {
           const image = date ? markedDaysWithImages[date.dateString] : undefined;
           const isSelected = date?.dateString === selectedDate;
@@ -134,7 +141,11 @@ const CalendarComponent = () => {
       />
 
       <View style={{ flex: 1 }}>
-        <CalendarJournalEntriesList date={selectedDate} />
+        <CalendarJournalEntriesList
+          selectedDate={selectedDate}
+          year={currentYear}
+          month={currentMonth}
+        />
       </View>
     </SafeAreaView>
   );

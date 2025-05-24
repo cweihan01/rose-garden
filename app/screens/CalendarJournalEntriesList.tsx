@@ -1,14 +1,16 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { View, Text, TouchableOpacity, FlatList, ViewToken, Animated } from 'react-native';
 import { useRouter } from 'expo-router';
-import { getJournalEntries, JournalEntryRow } from 'db/api';
+import { getJournalEntries, getJournalEntriesByMonth, JournalEntryRow } from 'db/api';
 import CalendarJournalEntryCard from './CalendarJournalEntryCard';
 
 type Props = {
-  date: string | null;
+  selectedDate: string | null;
+  year: number;
+  month: number;
 };
 
-export default function CalendarJournalEntriesList({ date }: Props) {
+export default function CalendarJournalEntriesList({ selectedDate, year, month }: Props) {
   const router = useRouter();
   const [entries, setEntries] = useState<JournalEntryRow[]>([]);
   const [activeIndex, setActiveIndex] = useState<number>(0);
@@ -17,21 +19,21 @@ export default function CalendarJournalEntriesList({ date }: Props) {
   // Load all entries
   useEffect(() => {
     (async () => {
-      const rows = await getJournalEntries();
+      const rows = await getJournalEntriesByMonth(month, year);
       rows.sort((a, b) => (a.date < b.date ? 1 : -1));
       setEntries(rows);
     })();
-  }, []);
+  }, [month, year]);
 
   // Scroll to selected date on change
   useEffect(() => {
-    if (!date || !entries.length) return;
+    if (!selectedDate || !entries.length) return;
 
-    const idx = entries.findIndex((e) => e.date === date);
+    const idx = entries.findIndex((e) => e.date === selectedDate);
     if (idx >= 0) {
       listRef.current?.scrollToIndex({ index: idx, animated: true });
     }
-  }, [date, entries]);
+  }, [selectedDate, entries]);
 
   // When viewable items change, pick the first as active
   const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken[] }) => {
@@ -44,7 +46,7 @@ export default function CalendarJournalEntriesList({ date }: Props) {
   if (!entries.length) {
     return (
       <View style={{ padding: 16 }}>
-        <Text style={{ textAlign: 'center' }}>No journal entries.</Text>
+        <Text style={{ textAlign: 'center' }}>No journal entries for this month :-&#40;</Text>
       </View>
     );
   }

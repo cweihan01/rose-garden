@@ -1,7 +1,14 @@
 import { drizzle } from 'drizzle-orm/expo-sqlite';
-import { eq, and, or } from 'drizzle-orm';
+import { eq, and, or, sql } from 'drizzle-orm';
 import * as SQLite from 'expo-sqlite';
-import { userTable, tagTable, freeformTable, flowerTable, plantedFlowerTable, journalEntryTable } from './schema';
+import {
+  userTable,
+  tagTable,
+  freeformTable,
+  flowerTable,
+  plantedFlowerTable,
+  journalEntryTable,
+} from './schema';
 
 const expo = SQLite.openDatabaseSync('rose-garden.db');
 const db = drizzle(expo);
@@ -32,12 +39,24 @@ export const getUser = async () => {
 export type JournalEntryRow = typeof journalEntryTable.$inferSelect;
 
 /** Get all journal entries. */
-export const getJournalEntries = async (date?: string): Promise<JournalEntryRow[]> => {
-  const query = db.select().from(journalEntryTable);
-  if (date) {
-    query.where(eq(journalEntryTable.date, date));
-  }
-  return query;
+export const getJournalEntries = async (): Promise<JournalEntryRow[]> => {
+  return db.select().from(journalEntryTable);
+};
+
+/** Get all journal entries for the current month and year. */
+export const getJournalEntriesByMonth = async (
+  month: number,
+  year: number
+): Promise<JournalEntryRow[]> => {
+  // Build "YYYY-MM"
+  const mm = month.toString().padStart(2, '0');
+  const prefix = `${year}-${mm}`;
+
+  // SQLite: substr(date, 1, 7) = 'YYYY-MM'
+  return db
+    .select()
+    .from(journalEntryTable)
+    .where(sql`substr(${journalEntryTable.date}, 1, 7) = ${prefix}`);
 };
 
 ///////////////////////////////////////////////////////////////////////////////
