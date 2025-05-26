@@ -1,7 +1,13 @@
 import { Canvas, Group } from '@shopify/react-native-skia';
 import { useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { useDerivedValue, useSharedValue, withDecay, withSpring } from 'react-native-reanimated';
+import {
+  useDerivedValue,
+  useSharedValue,
+  withClamp,
+  withDecay,
+  withSpring,
+} from 'react-native-reanimated';
 
 const applyResistance = (num: number, boundary: number, strength = 1) => {
   'worklet';
@@ -10,6 +16,14 @@ const applyResistance = (num: number, boundary: number, strength = 1) => {
   return boundary + excess / (1 + Math.abs(excess) * strength);
 };
 
+const clampWidth = (value: number, scale: number, width: number, height: number) => {
+  'worklet';
+  return Math.min(Math.max(value, width * (1 - scale)), 0);
+};
+const clampHeight = (value: number, scale: number, width: number, height: number) => {
+  'worklet';
+  return Math.min(Math.max(value, height * (1 - scale)), 0);
+};
 const getPanForScale = (
   focalX: number,
   focalY: number,
@@ -44,37 +58,36 @@ const ZoomPanCanvas = ({ children }: ZoomPanCanvasProps) => {
   const initialScale = useSharedValue(1);
 
   const minScale = 1;
-  const maxScale = 1.75;
+  const maxScale = 1.5;
 
   const panGesture = Gesture.Pan()
     .hitSlop({ left: -20 })
     .onChange((e) => {
-      const panEffectiveness = Math.min(1, Math.pow(scale.value - 0.25, 3));
-      const newPanX = panX.value + e.changeX * panEffectiveness;
-      const newPanY = panY.value + e.changeY * panEffectiveness;
-      panX.value = newPanX;
-      panY.value = newPanY;
+      const newPanX = panX.value + e.changeX;
+      const newPanY = panY.value + e.changeY;
+      panX.value = clampWidth(newPanX, scale.value, width, height);
+      panY.value = clampHeight(newPanY, scale.value, width, height);
     })
     .onEnd((e) => {
-      const deceleration = 0.994;
+      console.log('velocity', e.velocityX, e.velocityY);
+      const deceleration = 0.99;
       const velocityFactor = 0.5;
-      panX.value = withDecay({
-        velocity: e.velocityX,
-        deceleration,
-        velocityFactor,
-        clamp: [width * (1 - scale.value), 0],
-        rubberBandEffect: true,
-        // dynamic factor so that it still bounces back nicely when zoomed in
-        rubberBandFactor: 2 / scale.value,
-      });
-      panY.value = withDecay({
-        velocity: e.velocityY,
-        deceleration,
-        velocityFactor,
-        clamp: [height * (1 - scale.value), 0],
-        rubberBandEffect: true,
-        rubberBandFactor: 2 / scale.value,
-      });
+      panX.value = withClamp(
+        { max: 0, min: width * (1 - scale.value) },
+        withDecay({
+          velocity: e.velocityX,
+          deceleration,
+          velocityFactor,
+        })
+      );
+      panY.value = withClamp(
+        { max: 0, min: height * (1 - scale.value) },
+        withDecay({
+          velocity: e.velocityY,
+          deceleration,
+          velocityFactor,
+        })
+      );
     });
 
   // pinch to zoom!
@@ -90,7 +103,7 @@ const ZoomPanCanvas = ({ children }: ZoomPanCanvasProps) => {
       if (rawScale > maxScale) {
         newScale = applyResistance(rawScale, maxScale, 0.5);
       } else if (rawScale < minScale) {
-        newScale = applyResistance(rawScale, minScale, 2);
+        newScale = minScale;
       }
       const { newPanX, newPanY } = getPanForScale(
         e.focalX,
@@ -100,9 +113,8 @@ const ZoomPanCanvas = ({ children }: ZoomPanCanvasProps) => {
         scale.value,
         newScale
       );
-
-      panX.value = newPanX;
-      panY.value = newPanY;
+      panX.value = clampWidth(newPanX, newScale, width, height);
+      panY.value = clampHeight(newPanY, newScale, width, height);
       scale.value = newScale;
     })
     .onEnd((e) => {
@@ -131,8 +143,8 @@ const ZoomPanCanvas = ({ children }: ZoomPanCanvasProps) => {
           scale.value,
           maxScale
         );
-        panX.value = withSpring(newPanX, spring);
-        panY.value = withSpring(newPanY, spring);
+        panX.value = withSpring(clampWidth(newPanX, scale.value, width, height), spring);
+        panY.value = withSpring(clampHeight(newPanY, scale.value, width, height), spring);
         scale.value = withSpring(maxScale, spring);
       }
     });
