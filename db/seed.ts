@@ -1,5 +1,7 @@
+import { addFlower } from 'db/api';
 import { ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import { seed, reset } from 'drizzle-seed';
+
 import * as schema from '../db/schema';
 
 export default async function runSeed(db: ExpoSQLiteDatabase) {
@@ -8,6 +10,34 @@ export default async function runSeed(db: ExpoSQLiteDatabase) {
   await reset(db, schema);
 
   console.log('Seeding database');
+  await addFlower({
+    name: 'iris',
+    unlocked: 1,
+    unlockedDate: '2025-05-01',
+    bud: 'iris.svg',
+    blossom: 'iris.svg',
+  });
+  await addFlower({
+    name: 'tulip',
+    unlocked: 1,
+    unlockedDate: '2025-05-01',
+    bud: 'tulip.svg',
+    blossom: 'tulip.svg',
+  });
+  await addFlower({
+    name: 'lily',
+    unlocked: 1,
+    unlockedDate: '2025-05-01',
+    bud: 'tulip.svg',
+    blossom: 'tulip.svg',
+  });
+  await addFlower({
+    name: 'lily_of_the_valley',
+    unlocked: 1,
+    unlockedDate: '2025-05-01',
+    bud: 'tulip.svg',
+    blossom: 'tulip.svg',
+  });
   await seed(db, schema, {
     seed: 12345,
     count: 5,
@@ -44,31 +74,24 @@ export default async function runSeed(db: ExpoSQLiteDatabase) {
           bgcolor: f.valuesFromArray({ values: ['#ffffff', '#00ffff', '#00ff00'] }),
         },
       },
-      // Start with one flower
-      flowerTable: {
-        count: 1,
-        columns: {
-          name: f.valuesFromArray({ values: ['rose'] }),
-          unlocked: f.default({ defaultValue: 1 }),
-          unlockedDate: f.date({ minDate: '2025-4-1', maxDate: '2025-4-31' }),
-          bud: f.valuesFromArray({ values: ['assets/rose1.png'] }),
-          blossom: f.valuesFromArray({ values: ['assets/rose2.png'] }),
-        },
-      },
       // Random garden state
       plantedFlowerTable: {
         count: 10,
         columns: {
           // Random x from 0–360, y from 100–600
+          flowerName: f.valuesFromArray({
+            values: ['iris', 'tulip', 'lily', 'lily_of_the_valley'],
+          }),
           x: f.number({ minValue: 0, maxValue: 360 }),
           y: f.number({ minValue: 100, maxValue: 600 }),
           datePlanted: f.date({ minDate: '2025-5-1', maxDate: '2025-5-31' }),
-          status: f.valuesFromArray({ values: ['rose', 'bud', 'thorn'] }),
+          status: f.valuesFromArray({ values: ['seed', 'bud', 'blossom'] }),
         },
       },
     }))
     .catch((e) => {
       console.error('Error seeding database:', e);
     });
+
   console.log('Database seeding succeeded');
 }

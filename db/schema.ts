@@ -1,5 +1,5 @@
-import { sql } from 'drizzle-orm';
-import { int, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { sql, eq } from 'drizzle-orm';
+import { int, sqliteTable, sqliteView, text } from 'drizzle-orm/sqlite-core';
 
 // 1. User Info
 export const userTable = sqliteTable('users', {
@@ -66,7 +66,8 @@ export const plantedFlowerTable = sqliteTable('planted_flowers', {
   flowerName: text()
     .notNull()
     .references(() => flowerTable.name),
-  status: text().notNull().default('bud'), // e.g. "bud", "blossom"
+  status: text().notNull().default('seed'), // "seed", "bud", "blossom"
+  journalEntry: int().references(() => journalEntryTable.id), // associated entry
   x: int().notNull(), // x-coord
   y: int().notNull(), // y-coord
 });

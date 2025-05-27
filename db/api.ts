@@ -1,7 +1,15 @@
-import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { eq, and, or } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/expo-sqlite';
 import * as SQLite from 'expo-sqlite';
-import { userTable, tagTable, freeformTable, flowerTable, plantedFlowerTable, journalEntryTable } from './schema';
+
+import {
+  userTable,
+  tagTable,
+  freeformTable,
+  flowerTable,
+  plantedFlowerTable,
+  journalEntryTable,
+} from './schema';
 
 const expo = SQLite.openDatabaseSync('rose-garden.db');
 const db = drizzle(expo);
@@ -222,9 +230,9 @@ export const plantFlower = async (plant: NewPlant): Promise<number | null> => {
   }
 };
 
-/** Fetch all planted flowers in the garden. */
+/** Fetch all planted flowers in the garden with flower information */
 export const getPlants = async (): Promise<PlantRow[]> => {
-  return db.select().from(plantedFlowerTable);
+  return db.select().from(plantedFlowerTable).orderBy(plantedFlowerTable.y, plantedFlowerTable.x);
 };
 
 /** Fetch one planted flower by ID */

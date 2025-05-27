@@ -1,4 +1,5 @@
-import { Image, Group, useImage } from '@shopify/react-native-skia';
+import { Image, Group, useImage, Skia } from '@shopify/react-native-skia';
+import { FLOWER_SVGS } from 'assets/flowers/flowers';
 import ZoomPanCanvas from 'components/ZoomPanCanvas';
 import { getPlants, PlantRow } from 'db/api';
 import { useState, useEffect } from 'react';
@@ -10,7 +11,7 @@ const GardenScreen = () => {
   const { width, height } = useWindowDimensions();
 
   useEffect(() => {
-    getPlants().then((plants) => setFlowers(plants.sort((a, b) => a.y - b.y)));
+    getPlants().then((plants) => setFlowers(plants));
   }, []);
 
   const bg = useImage(require('assets/grass.jpg'));
@@ -37,18 +38,23 @@ const GardenScreen = () => {
   );
 };
 
-const Flower = ({ flower }: { flower: PlantRow }) => {
-  const rose = useImage(require('assets/rose1.png'));
+interface FlowerProps {
+  flower: PlantRow;
+}
+
+const Flower = ({ flower }: FlowerProps) => {
+  const flowerImage = useImage(FLOWER_SVGS[flower.flowerName as keyof typeof FLOWER_SVGS].bud.uri);
+
   const angle = useSharedValue(0);
   useEffect(() => {
-    angle.value = withRepeat(withTiming(10, { duration: 2000 }), -1, true);
+    angle.value = withRepeat(withTiming(2, { duration: 2000 }), -1, true);
   }, []);
 
-  const transform = useDerivedValue(() => [{ rotate: ((angle.value - 5) * Math.PI) / 180 }]);
+  const transform = useDerivedValue(() => [{ rotate: ((angle.value - 1) * Math.PI) / 180 }]);
 
   return (
-    <Group transform={transform} origin={{ x: flower.x + 30, y: flower.y + 60 }}>
-      <Image image={rose} x={flower.x} y={flower.y} width={60} height={60} />
+    <Group transform={transform} origin={{ x: flower.x + 60, y: flower.y + 120 }}>
+      <Image image={flowerImage} x={flower.x} y={flower.y} width={120} height={120} />
     </Group>
   );
 };
