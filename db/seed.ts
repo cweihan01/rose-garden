@@ -39,7 +39,7 @@ export default async function runSeed(db: ExpoSQLiteDatabase) {
     blossom: 'tulip.svg',
   });
   await seed(db, schema, {
-    seed: 12345,
+    seed: 7,
     count: 5,
   })
     .refine((f) => ({
