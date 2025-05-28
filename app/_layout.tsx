@@ -9,12 +9,11 @@ import * as SQLite from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { seedFlowers } from 'db/seed';
-import { db } from 'db/api';
+import runSeed from 'db/seed';
+import db from 'db/api';
 
 export default function App() {
   const { success, error } = useMigrations(db, migrations);
-  const [items, setItems] = useState<(typeof userTable.$inferSelect)[] | null>(null);
   const [showNavigator, setShowNavigator] = useState(true);
 
   // Font loading state
@@ -26,11 +25,20 @@ export default function App() {
     }).then(() => setFontsLoaded(true));
   }, []);
 
+  // Seed database once migrations applied
   useEffect(() => {
-    if (success) {
-      seedFlowers();
-    }
+    if (success) runSeed(db);
   }, [success]);
+
+  // Don't display anything if migrations fail
+  if (error) {
+    console.error('Error using migrations', error.stack);
+    return (
+      <View>
+        <Text>Error using migrations: {error.message}</Text>
+      </View>
+    );
+  }
 
   if (!fontsLoaded) {
     return null; // Or a loading spinner
