@@ -86,7 +86,7 @@ const CalendarComponent = () => {
           borderRadius: 10,
           borderWidth: 1,
           borderColor: '#3B3B3B',
-          margin: 30,
+          margin: 40,
           paddingTop: 10,
           paddingBottom: 25,
         }}
@@ -129,7 +129,7 @@ const CalendarComponent = () => {
               }}
               style={{
                 width: 30,
-                height: 30,
+                height: 25,
                 justifyContent: 'center',
                 alignItems: 'center',
                 position: 'relative',
