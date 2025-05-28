@@ -1,4 +1,4 @@
-import { eq, and, or } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import * as SQLite from 'expo-sqlite';
 
@@ -35,17 +35,71 @@ export const getUser = async () => {
 };
 
 ///////////////////////////////////////////////////////////////////////////////
-// 3. Journal Entry API
+// 3. Journal Entry API (Rose, Bud, Thorn) API
 ///////////////////////////////////////////////////////////////////////////////
 export type JournalEntryRow = typeof journalEntryTable.$inferSelect;
+export type NewJournalEntry = typeof journalEntryTable.$inferInsert;
 
 /** Get all journal entries. */
-export const getJournalEntries = async (date?: string): Promise<JournalEntryRow[]> => {
-  const query = db.select().from(journalEntryTable);
-  if (date) {
-    query.where(eq(journalEntryTable.date, date));
+export const getJournalEntries = async (): Promise<JournalEntryRow[]> => {
+  return db.select().from(journalEntryTable);
+};
+
+/** Get all journal entries for the current month and year. */
+export const getJournalEntriesByMonth = async (
+  month: number,
+  year: number
+): Promise<JournalEntryRow[]> => {
+  // Build "YYYY-MM"
+  const mm = month.toString().padStart(2, '0');
+  const prefix = `${year}-${mm}`;
+
+  // SQLite: substr(date, 1, 7) = 'YYYY-MM'
+  return db
+    .select()
+    .from(journalEntryTable)
+    .where(sql`substr(${journalEntryTable.date}, 1, 7) = ${prefix}`);
+};
+
+/** Add journal entry: requires rose, bud, and thorn. */
+export const addJournalEntry = async (
+  rose?: string,
+  bud?: string,
+  thorn?: string
+): Promise<number> => {
+  try {
+    // Set dates and placeholder title
+    const title = 'My Journal Entry';
+    const date = new Date().toISOString().split('T')[0];
+    const updatedAt = new Date().toISOString();
+
+    const result = await db
+      .insert(journalEntryTable)
+      .values({ rose, bud, thorn, updatedAt, date, title });
+
+    if (result.changes === 0) throw new Error('journal entry not found');
+    return result.lastInsertRowId;
+  } catch (e) {
+    console.error('Error updating journal entry:', e);
+    return -1;
   }
-  return query;
+};
+
+/* For testing, outputs log from rose bud thorn journal entry in database */
+export const logJournalEntry = async (id: number) => {
+  try {
+    const [entry] = await db
+      .select()
+      .from(journalEntryTable)
+      .where(eq(journalEntryTable.id, id))
+      .limit(1);
+
+    console.log('Journal Entry:', entry);
+    return entry;
+  } catch (e) {
+    console.error('Error fetching journal entry:', e);
+    return null;
+  }
 };
 
 ///////////////////////////////////////////////////////////////////////////////

@@ -8,26 +8,29 @@ import GestureRecognizer from 'react-native-swipe-gestures';
 
 export default function ThornEntry() {
     const router = useRouter();
-    const { entryName } = useLocalSearchParams();
-    const { selectedPages, currentIndex, setCurrentIndex } = usePathStore();
-    const [inputValue, setInputValue] = useState('');
+    const { journalData, setJournalData, selectedPages, currentIndex, setCurrentIndex } = usePathStore();
+    const [text, setText] = useState(journalData.thorn || '');
 
     const goNext = () => {
         if (currentIndex < selectedPages.length - 1) {
-            console.log("Bud", currentIndex);
+            setJournalData({ thorn: text });
+            console.log("Thorn", currentIndex);
             router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex + 1]}`);
             setCurrentIndex(currentIndex + 1);
         } else {
+            setJournalData({ thorn: text });
             router.replace('/screens/Rose-Bud-Thorn/Summary'); // End of flow
         }
     };
 
     const goBack = () => {
         if (currentIndex > 0) {
+            setJournalData({ thorn: text });
             setCurrentIndex(currentIndex - 1);
             console.log(currentIndex);
             router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex - 1]}`);
         } else {
+            setJournalData({ thorn: text });
             router.back(); // Go back to selection screen
         }
     };
@@ -37,7 +40,6 @@ export default function ThornEntry() {
     }
 
     return (
-        
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <View className="flex-1 justify-center" style={{ backgroundColor: '#FFFCED' }}>
             <View
@@ -64,11 +66,11 @@ export default function ThornEntry() {
                     />
                     <Image
                         source={require('../../../assets/thorn-write-icon.png')}
-                        style={{ width: 100, height: 100, position: 'absolute', top: 40 }}
+                        style={{ width: 145, height: 145, position: 'absolute', top: 20 }}
                         resizeMode="contain"
                     />
                 </View>
-                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718' }}>What's going well?</Text>
+                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718' }}>What didn't go well?</Text>
                 <TextInput
                     style={{
                         fontFamily: 'Fredoka',
@@ -85,8 +87,8 @@ export default function ThornEntry() {
                         textAlignVertical: 'top',
                         padding: 10,
                     }}
-                    value={inputValue}
-                    onChangeText={setInputValue}
+                    value={text}
+                    onChangeText={setText}
                     placeholder="Type here"
                     multiline
                     numberOfLines={5}

@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: '#FFF',
     borderRadius: 12,
-    marginHorizontal: 16,
+    marginHorizontal: 35,
     marginVertical: 6,
     borderWidth: 1,
     borderColor: '#DDD',
