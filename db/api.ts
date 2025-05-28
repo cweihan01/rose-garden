@@ -1,7 +1,14 @@
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { eq, and, or } from 'drizzle-orm';
 import * as SQLite from 'expo-sqlite';
-import { userTable, tagTable, freeformTable, flowerTable, plantedFlowerTable, journalEntryTable } from './schema';
+import {
+  userTable,
+  tagTable,
+  freeformTable,
+  flowerTable,
+  plantedFlowerTable,
+  journalEntryTable,
+} from './schema';
 
 const expo = SQLite.openDatabaseSync('rose-garden.db');
 const db = drizzle(expo);
@@ -24,6 +31,53 @@ export const addUser = async (user: NewUser) => {
 export const getUser = async () => {
   const [u] = await db.select().from(userTable).limit(1);
   return u;
+};
+
+///////////////////////////////////////////////////////////////////////////////
+// 3. Journal Entries (Rose, Bud, Thorn) API
+///////////////////////////////////////////////////////////////////////////////
+export type JournalEntryRow = typeof journalEntryTable.$inferSelect;
+export type NewJournalEntry = typeof journalEntryTable.$inferInsert;
+
+/** Add journal entry: requires rose, bud, and thorn. */
+export const addJournalEntry = async (
+  rose?: string,
+  bud?: string,
+  thorn?: string
+): Promise<number> => {
+  try {
+    // Set dates and placeholder title
+    const title = 'My Journal Entry';
+    const date = new Date().toISOString();
+    const updatedAt = new Date().toISOString();
+
+    const result = await db
+      .insert(journalEntryTable)
+      .values({ rose, bud, thorn, updatedAt, date, title });
+
+    if (result.changes === 0) throw new Error('journal entry not found');
+    return result.lastInsertRowId;
+  } catch (e) {
+    console.error('Error updating journal entry:', e);
+    return -1;
+  }
+};
+
+/* For testing, outputs log from rose bud thorn journal entry in database */
+export const logJournalEntry = async (id: number) => {
+  try {
+    const [entry] = await db
+      .select()
+      .from(journalEntryTable)
+      .where(eq(journalEntryTable.id, id))
+      .limit(1);
+
+    console.log('Journal Entry:', entry);
+    return entry;
+  } catch (e) {
+    console.error('Error fetching journal entry:', e);
+    return null;
+  }
 };
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -266,53 +320,5 @@ export const deletePlant = async (id: number): Promise<boolean> => {
   } catch (e) {
     console.error('Error deleting planted flower:', e);
     return false;
-  }
-};
-
-///////////////////////////////////////////////////////////////////////////////
-// 8. Journal Entries (Rose, Bud, Thorn) API
-///////////////////////////////////////////////////////////////////////////////
-
-export type JournalEntryRow = typeof journalEntryTable.$inferSelect;
-export type NewJournalEntry = typeof journalEntryTable.$inferInsert;
-
-/** Update rose, bud, and/or thorn for a journal entry by ID. */
-export const updateRoseBudThorn = async (
-  updates: {
-    rose?: string;
-    bud?: string;
-    thorn?: string;
-  }
-): Promise<boolean> => {
-  try {
-    // Always update updatedAt as well
-    const updatedAt = new Date().toISOString();
-
-    const result = await db
-      .update(journalEntryTable)
-      .set({ ...updates, updatedAt })
-
-    if (result.changes === 0) throw new Error('journal entry not found');
-    return true;
-  } catch (e) {
-    console.error('Error updating journal entry:', e);
-    return false;
-  }
-};
-
-/* For testing, outputs log from rose bud thorn journal entry in database */
-export const logJournalEntry = async (id: number) => {
-  try {
-    const [entry] = await db
-      .select()
-      .from(journalEntryTable)
-      .where(eq(journalEntryTable.id, id))
-      .limit(1);
-
-    console.log('Journal Entry:', entry);
-    return entry;
-  } catch (e) {
-    console.error('Error fetching journal entry:', e);
-    return null;
   }
 };

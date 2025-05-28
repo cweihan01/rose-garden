@@ -2,23 +2,22 @@ import { View, Text, TouchableOpacity, Image } from 'react-native';
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
 import usePathStore from '../PathStore';
-import { updateRoseBudThorn, logJournalEntry } from 'db/api';
+import { addJournalEntry, logJournalEntry } from 'db/api';
 
 const Summary = () => {
   const router = useRouter();
 
   const [currentReflectionText, setCurrentReflectionText] = useState('');
   const currentReflectionType = 'rose'; // or 'bud' or 'thorn', depending on flow
-  const journalEntryId = 1; // fetched or created earlier
 
+  /** When 'Go Next' clicked, save entry */
   const goNext = async () => {
-
     try {
-      await updateRoseBudThorn( {
-        rose: journalData.rose,
-        bud: journalData.bud,
-        thorn: journalData.thorn,
-      });
+      const journalEntryId = await addJournalEntry(
+        journalData.rose,
+        journalData.bud,
+        journalData.thorn
+      );
 
       await logJournalEntry(journalEntryId);
 
@@ -45,8 +44,7 @@ const Summary = () => {
           alignItems: 'center',
           marginVertical: 10,
           marginHorizontal: 30,
-        }}
-      >
+        }}>
         {/* Circular image container */}
         <View
           style={{
@@ -58,8 +56,7 @@ const Summary = () => {
             justifyContent: 'center',
             alignItems: 'center',
             backgroundColor: '#fff',
-          }}
-        >
+          }}>
           <Image
             source={image}
             style={{
@@ -81,8 +78,7 @@ const Summary = () => {
             borderRadius: 16,
             padding: 16,
             marginLeft: 16,
-          }}
-        >
+          }}>
           <Text style={{ fontSize: 16, color: '#471718', fontFamily: 'Fredoka' }}>{value}</Text>
         </View>
       </View>
@@ -99,8 +95,7 @@ const Summary = () => {
           color: 'black',
           marginBottom: 20,
           fontFamily: 'Fredoka',
-        }}
-      >
+        }}>
         Summary
       </Text>
 
@@ -120,8 +115,7 @@ const Summary = () => {
           borderRadius: 20,
           justifyContent: 'center',
           alignItems: 'center',
-        }}
-      >
+        }}>
         <Text style={{ fontWeight: 'bold', color: '#471718' }}>Next</Text>
       </TouchableOpacity>
     </View>
