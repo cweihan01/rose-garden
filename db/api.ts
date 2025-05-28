@@ -48,7 +48,7 @@ export const addJournalEntry = async (
   try {
     // Set dates and placeholder title
     const title = 'My Journal Entry';
-    const date = new Date().toISOString();
+    const date = new Date().toISOString().split('T')[0];
     const updatedAt = new Date().toISOString();
 
     const result = await db
