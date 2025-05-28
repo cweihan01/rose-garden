@@ -1,18 +1,38 @@
 import { View, Text, TouchableOpacity, Image } from 'react-native';
-import React from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
 import usePathStore from '../PathStore';
+import { updateRoseBudThorn, logJournalEntry } from 'db/api';
 
 const Summary = () => {
   const router = useRouter();
-  const goNext = () => {
-    router.push('../CalendarComponent');
+
+  const [currentReflectionText, setCurrentReflectionText] = useState('');
+  const currentReflectionType = 'rose'; // or 'bud' or 'thorn', depending on flow
+  const journalEntryId = 1; // fetched or created earlier
+
+  const goNext = async () => {
+
+    try {
+      await updateRoseBudThorn( {
+        rose: journalData.rose,
+        bud: journalData.bud,
+        thorn: journalData.thorn,
+      });
+
+      await logJournalEntry(journalEntryId);
+
+      // Continue to next step after saving
+      router.push('../CalendarComponent'); // or whatever your goNext logic is
+    } catch (e) {
+      console.error('Failed to update journal:', e);
+      // Optionally show an error UI
+    }
   };
 
   const roseImage = require('assets/rose-write-icon.png');
   const budImage = require('assets/bud-write-icon.png');
   const thornImage = require('assets/thorn-write-icon.png');
-
   const { journalData } = usePathStore();
 
   const renderEntry = (value?: string, image?: any) => {
@@ -68,8 +88,6 @@ const Summary = () => {
       </View>
     );
   };
-
-
 
   return (
     <View style={{ flex: 1, alignItems: 'center', paddingTop: 60, backgroundColor: '#FFFCED' }}>
