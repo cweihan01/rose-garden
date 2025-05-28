@@ -39,7 +39,7 @@ export default async function runSeed(db: ExpoSQLiteDatabase) {
     blossom: 'tulip.svg',
   });
   await seed(db, schema, {
-    seed: 7,
+    seed: 123412,
     count: 5,
   })
     .refine((f) => ({
@@ -82,8 +82,8 @@ export default async function runSeed(db: ExpoSQLiteDatabase) {
           flowerName: f.valuesFromArray({
             values: ['iris', 'tulip', 'lily', 'lily_of_the_valley'],
           }),
-          x: f.number({ minValue: 0, maxValue: 360 }),
-          y: f.number({ minValue: 100, maxValue: 600 }),
+          x: f.number({ minValue: 20, maxValue: 340 }),
+          y: f.number({ minValue: 150, maxValue: 700 }),
           datePlanted: f.date({ minDate: '2025-5-1', maxDate: '2025-5-31' }),
           status: f.valuesFromArray({ values: ['seed', 'bud', 'blossom'] }),
         },

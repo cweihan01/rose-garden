@@ -15,7 +15,7 @@ export const TextBanner: React.FC<TextBannerProps> = ({
   variant = 'lg',
   ...rest
 }) => {
-  const padding = variant === 'lg' ? 'px-8 py-4' : 'px-4 py-2';
+  const padding = variant === 'lg' ? 'px-6 py-4' : 'px-4 py-2';
   const textSize = variant === 'lg' ? 'text-3xl' : 'text-md';
 
   return (

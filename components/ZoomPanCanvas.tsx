@@ -1,5 +1,5 @@
 import { Canvas, Group } from '@shopify/react-native-skia';
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import {
   useDerivedValue,
@@ -47,10 +47,11 @@ const getPanForScale = (
 };
 
 interface ZoomPanCanvasProps {
+  disabled?: boolean;
   children: React.ReactNode;
 }
 
-const ZoomPanCanvas = ({ children }: ZoomPanCanvasProps) => {
+const ZoomPanCanvas = ({ disabled = false, children }: ZoomPanCanvasProps) => {
   const { width, height } = useWindowDimensions();
   const scale = useSharedValue(1);
   const panX = useSharedValue(0);
@@ -69,7 +70,6 @@ const ZoomPanCanvas = ({ children }: ZoomPanCanvasProps) => {
       panY.value = clampHeight(newPanY, scale.value, width, height);
     })
     .onEnd((e) => {
-      console.log('velocity', e.velocityX, e.velocityY);
       const deceleration = 0.99;
       const velocityFactor = 0.5;
       panX.value = withClamp(
@@ -93,15 +93,17 @@ const ZoomPanCanvas = ({ children }: ZoomPanCanvasProps) => {
   // pinch to zoom!
   const pinchGesture = Gesture.Pinch()
     .onStart(() => {
+      if (disabled) return;
       initialScale.value = scale.value;
     })
     .onUpdate((e) => {
       // actual zoom logic
       // past max/min scale, apply resistance so it doesn't go too far over
+      if (disabled) return;
       const rawScale = e.scale * initialScale.value;
       let newScale = rawScale;
       if (rawScale > maxScale) {
-        newScale = applyResistance(rawScale, maxScale, 0.5);
+        newScale = applyResistance(rawScale, maxScale, 1);
       } else if (rawScale < minScale) {
         newScale = minScale;
       }
@@ -120,6 +122,7 @@ const ZoomPanCanvas = ({ children }: ZoomPanCanvasProps) => {
     .onEnd((e) => {
       // handles zooming back to min/max scale
       // need to pan too for zoom to look natural
+      if (disabled) return;
       const spring = {
         damping: 30,
         stiffness: 225,
@@ -155,11 +158,13 @@ const ZoomPanCanvas = ({ children }: ZoomPanCanvasProps) => {
   });
 
   return (
-    <GestureDetector gesture={combinedGesture}>
-      <Canvas style={{ width, height }}>
-        <Group transform={animatedTransform}>{children}</Group>
-      </Canvas>
-    </GestureDetector>
+    <View className="absolute">
+      <GestureDetector gesture={combinedGesture}>
+        <Canvas style={{ width, height }}>
+          <Group transform={animatedTransform}>{children}</Group>
+        </Canvas>
+      </GestureDetector>
+    </View>
   );
 };
 
