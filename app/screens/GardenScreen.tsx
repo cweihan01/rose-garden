@@ -1,205 +1,171 @@
-import { Canvas, Image, Fill, Group, useImage, translate } from '@shopify/react-native-skia';
-import { getPlants, PlantRow } from 'db/api';
-import { ne } from 'drizzle-orm';
+import { Ionicons } from '@expo/vector-icons';
+import { Image, Group, useImage } from '@shopify/react-native-skia';
+import AnimatedEntranceView from 'components/AnimatedEntranceView';
+import { Flower, Grid, Seed } from 'components/GardenComponents';
+import { TextBanner } from 'components/TextBanner';
+import ZoomPanCanvas from 'components/ZoomPanCanvas';
+import { getPlants, getUser, PlantRow, UserInfo } from 'db/api';
 import { useState, useEffect } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import Animated, {
-  useSharedValue,
-  withDecay,
-  useDerivedValue,
-  withRepeat,
-  withTiming,
-  withSpring,
-} from 'react-native-reanimated';
+import { Pressable } from 'react-native-gesture-handler';
+import { useSharedValue, runOnJS, useAnimatedReaction } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const applyResistance = (num: number, boundary: number, strength = 1) => {
-  'worklet';
-  // distance beyond the boundary
-  const excess = num - boundary;
-  return boundary + excess / (1 + Math.abs(excess) * strength);
+const getTimeOfDay = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'morning';
+  if (hour < 18) return 'afternoon';
+  return 'evening';
 };
 
-const getPanForScale = (
-  focalX: number,
-  focalY: number,
-  panX: number,
-  panY: number,
-  oldScale: number,
-  newScale: number
-) => {
-  'worklet';
-  // ok this is the brunt of it how to zoom on the focal (pinch) point
-  // the way the transformations are done that we pan first then scale.
-  // going backwards from screen space (focalX) -> canvas space (x),
-  // the focal point in canvas space: x = (focalX - oldPan) / oldScale.
-  // we want x to stay at the same screen space before and after the zoom
-  // so we set (oldScale)(x) + (oldPan) = (newScale)(x) + (newPan)
-  // and solve for newPan
-  // substitute x and we get the below equations!
-  const newPanX = focalX - (focalX - panX) * (newScale / oldScale);
-  const newPanY = focalY - (focalY - panY) * (newScale / oldScale);
-  return { newPanX, newPanY };
+const getDate = () => {
+  const now = new Date();
+  const month = now.toLocaleString('en-US', { month: 'long' });
+  const day = now.getDate();
+  const year = now.getFullYear();
+  return `${month} ${day}, ${year}`;
 };
 
-const GardenScreen = () => {
-  const [flowers, setFlowers] = useState<PlantRow[]>([]);
-  const { width, height } = useWindowDimensions();
-  const scale = useSharedValue(1);
-  const panX = useSharedValue(0);
-  const panY = useSharedValue(0);
-  const initialScale = useSharedValue(1);
-  const initialPanX = useSharedValue(0);
-  const initialPanY = useSharedValue(0);
+// banner shown when no seeds to plant
+const GreetingBanner = () => {
+  const [user, setUser] = useState<UserInfo | null>(null);
   useEffect(() => {
-    getPlants().then((plants) => setFlowers(plants.sort((a, b) => a.y - b.y)));
+    getUser().then((user) => {
+      setUser(user);
+    });
   }, []);
-
-  const minScale = 1;
-  const maxScale = 1.75;
-
-  const panGesture = Gesture.Pan()
-    .onStart(() => {
-      initialPanX.value = panX.value;
-      initialPanY.value = panY.value;
-    })
-    .onChange((e) => {
-      const panEffectiveness = Math.min(1, Math.pow(scale.value - 0.2, 3));
-      // console.log('panEffectiveness', panEffectiveness);
-      const newPanX = panX.value + e.changeX * panEffectiveness;
-      const newPanY = panY.value + e.changeY * panEffectiveness;
-      panX.value = newPanX;
-      // console.log('panEffectiveness', panEffectiveness);
-      panY.value = newPanY;
-    })
-    .onEnd((e) => {
-      const deceleration = 0.994;
-      const velocityFactor = 0.5;
-      panX.value = withDecay({
-        velocity: e.velocityX,
-        deceleration,
-        velocityFactor,
-        clamp: [width * (1 - scale.value), 0],
-        rubberBandEffect: true,
-        // dynamic factor so that it still bounces back nicely when zoomed in
-        rubberBandFactor: 2 / scale.value,
-      });
-      panY.value = withDecay({
-        velocity: e.velocityY,
-        deceleration,
-        velocityFactor,
-        clamp: [height * (1 - scale.value), 0],
-        rubberBandEffect: true,
-        rubberBandFactor: 2 / scale.value,
-      });
-    });
-
-  // pinch to zoom!
-  const pinchGesture = Gesture.Pinch()
-    .onStart(() => {
-      initialScale.value = scale.value;
-    })
-    .onUpdate((e) => {
-      // actual zoom logic
-      // past max/min scale, apply resistance so it doesn't go too far over
-      const rawScale = e.scale * initialScale.value;
-      let newScale = rawScale;
-      if (rawScale > maxScale) {
-        newScale = applyResistance(rawScale, maxScale, 0.5);
-      } else if (rawScale < minScale) {
-        newScale = applyResistance(rawScale, minScale, 1);
-      }
-      const { newPanX, newPanY } = getPanForScale(
-        e.focalX,
-        e.focalY,
-        panX.value,
-        panY.value,
-        scale.value,
-        newScale
-      );
-
-      panX.value = newPanX;
-      panY.value = newPanY;
-      scale.value = newScale;
-    })
-    .onEnd((e) => {
-      // handles zooming back to min/max scale
-      // need to pan too for zoom to look natural
-      const spring = {
-        damping: 30,
-        stiffness: 225,
-        // critical damping! damping = 2 * sqrt(stiffness * mass)
-        mass: 1,
-        restDisplacementThreshold: 0.005,
-        restSpeedThreshold: 0.005,
-      };
-      if (scale.value < minScale) {
-        // if zoomed out too far, pan to center
-        panX.value = withSpring(0, spring);
-        panY.value = withSpring(0, spring);
-        scale.value = withSpring(minScale, spring);
-      } else if (scale.value > maxScale) {
-        // if zoomed in too far, pan to focal point
-        const { newPanX, newPanY } = getPanForScale(
-          e.focalX,
-          e.focalY,
-          panX.value,
-          panY.value,
-          scale.value,
-          maxScale
-        );
-        panX.value = withSpring(newPanX, spring);
-        panY.value = withSpring(newPanY, spring);
-        scale.value = withSpring(maxScale, spring);
-      }
-    });
-
-  const combinedGesture = Gesture.Simultaneous(panGesture, pinchGesture);
-  const animatedTransform = useDerivedValue(() => {
-    return [{ translateX: panX.value }, { translateY: panY.value }, { scale: scale.value }];
-  });
-
-  const bg = useImage(require('assets/grass.jpg'));
-  const bgOversize = 300;
-
   return (
-    <View className="flex-1">
-      <GestureDetector gesture={combinedGesture}>
-        <Canvas style={{ width, height }}>
-          <Group transform={animatedTransform}>
-            <Image
-              image={bg}
-              x={-bgOversize}
-              y={-bgOversize}
-              width={width + bgOversize * 2}
-              height={height + bgOversize * 2}
-              fit="cover"
-            />
-            <Group>
-              {flowers.map((flower) => (
-                <Flower key={flower.id} flower={flower} />
-              ))}
-            </Group>
-          </Group>
-        </Canvas>
-      </GestureDetector>
+    <View className="absolute left-6 top-6 z-10 flex flex-col gap-1" pointerEvents="none">
+      <AnimatedEntranceView delay={300}>
+        <TextBanner variant="lg">
+          Good {getTimeOfDay()}, {user?.name}
+        </TextBanner>
+      </AnimatedEntranceView>
+      <AnimatedEntranceView delay={500} className="ml-3">
+        <TextBanner variant="sm" className="w-auto self-start">
+          {getDate()}
+        </TextBanner>
+      </AnimatedEntranceView>
     </View>
   );
 };
 
-const Flower = ({ flower }: { flower: PlantRow }) => {
-  const rose = useImage(require('assets/rose1.png'));
-  const angle = useSharedValue(0);
+const SeedBanner = () => {
+  return (
+    <View className="absolute top-6 w-full items-center justify-center" pointerEvents="none">
+      <AnimatedEntranceView delay={300} enterFrom="down">
+        <TextBanner variant="lg">Plant your seed!</TextBanner>
+      </AnimatedEntranceView>
+    </View>
+  );
+};
+
+export type SeedStatus = 'init' | 'moving' | 'planted';
+
+const GardenScreen = () => {
+  const [flowers, setFlowers] = useState<PlantRow[]>([]);
+  const [seeds, setSeeds] = useState<PlantRow[]>([]);
+  const insets = useSafeAreaInsets();
+
+  // fetch plants from the database
   useEffect(() => {
-    angle.value = withRepeat(withTiming(10, { duration: 2000 }), -1, true);
+    const fetchPlants = async () => {
+      const plants = await getPlants();
+      setFlowers(plants.filter((flower) => flower.status !== 'seed'));
+      setSeeds(plants.filter((flower) => flower.status === 'seed'));
+    };
+    fetchPlants();
   }, []);
 
-  const transform = useDerivedValue(() => [{ rotate: ((angle.value - 5) * Math.PI) / 180 }]);
+  // shared seed status value for animations
+  const seedStatus = useSharedValue<SeedStatus>('init');
+  // react state seed status for conditional rendering
+  const [seedStatusState, setSeedStatusState] = useState<SeedStatus>('init');
+  // syncing between shared value and react state
+  useAnimatedReaction(
+    () => {
+      return seedStatus.value;
+    },
+    (currentValue, previousValue) => {
+      if (currentValue !== previousValue) {
+        runOnJS(setSeedStatusState)(currentValue);
+      }
+    }
+  );
+  const hasSeeds = seeds.length > 0;
+
+  const { width, height } = useWindowDimensions();
+  const bg = useImage(require('assets/grass.jpg'));
+  const bgOversize = 100;
+
+  const initX = width / 2;
+  const initY = 224;
+  // initial position of the seed
+  const seedX = useSharedValue(initX);
+  const seedY = useSharedValue(initY);
+
+  // const seedShadowRadius = useDerivedValue(() => radius.value + 16);
+
+  // plant seed (add to flowers, remove from seeds, update props)
+  // need to reset stuff in case of more seeds!
+  const handlePlantSeed = (seed: PlantRow) => {
+    // TODO: UPDATE DB AS WELL
+    if (seeds.length === 0) return;
+    seed.status = 'bud';
+    seed.x = seedX.value;
+    seed.y = seedY.value;
+    setSeeds((prev) => prev.slice(1));
+    setFlowers((prev) => [...prev, seed].sort((a, b) => a.y - b.y));
+    seedStatus.value = 'init';
+    seedX.value = initX;
+    seedY.value = initY;
+  };
 
   return (
-    <Group transform={transform} origin={{ x: flower.x + 30, y: flower.y + 60 }}>
-      <Image image={rose} x={flower.x} y={flower.y} width={60} height={60} />
-    </Group>
+    <View className="pointer-events-box-none relative flex-1">
+      {/* animated div that follows the seed */}
+      {/* for all non-canvas ui elements */}
+      <View
+        className="pointer-events-box-none relative z-10 flex size-full"
+        style={{ marginTop: insets.top }}>
+        {!hasSeeds && <GreetingBanner />}
+        {hasSeeds && <SeedBanner />}
+        {hasSeeds && seedStatusState === 'moving' && (
+          <View className="absolute bottom-32 left-1/2 z-10 translate-x-[-50%]">
+            <Pressable
+              style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1.0 }]}
+              hitSlop={16}
+              onPress={() => {
+                handlePlantSeed(seeds[0]);
+              }}>
+              <Ionicons
+                name="checkmark-outline"
+                className="rounded-full border-2 border-textDark bg-background p-4 opacity-90"
+                size={32}
+                color="rgb( 74,  74,  74)"
+              />
+            </Pressable>
+          </View>
+        )}
+      </View>
+      <ZoomPanCanvas disabled={hasSeeds}>
+        <Image
+          image={bg}
+          x={-bgOversize}
+          y={-bgOversize}
+          width={width + bgOversize * 2}
+          height={height + bgOversize * 2}
+          fit="cover"
+        />
+        {hasSeeds && <Grid visible={seedStatusState === 'moving'} />}
+        <Group>
+          {flowers.map((flower) => (
+            <Flower key={flower.id} flower={flower} />
+          ))}
+        </Group>
+        {hasSeeds && <Seed x={seedX} y={seedY} status={seedStatus} seed={seeds[0]} />}
+      </ZoomPanCanvas>
+    </View>
   );
 };
 
