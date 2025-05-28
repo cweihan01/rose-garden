@@ -952,7 +952,7 @@ const JournalDrawScreen = () => {
             <Svg
               width="100%"
               height="100%"
-              {...(!drawing.selectedImageId && activeTool === 'draw' ? drawing.touchHandlers : {})}>
+              {...((!drawing.selectedImageId && activeTool == 'draw') ? drawing.touchHandlers : {})}>
               <G>
                 {drawing.paths.map((p) => (
                   <Path

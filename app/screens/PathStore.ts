@@ -1,30 +1,3 @@
-// // lib/usePathStore.ts
-// import { create } from 'zustand';
-
-// interface PathStore {
-//   paths: string[];
-//   currentIndex: number;
-//   setPaths: (newPaths: string[]) => void;
-//   nextPath: () => string | null;
-//   goToNext: () => void;
-// }
-
-// export const usePathStore = create<PathStore>((set, get) => ({
-//   paths: [],
-//   currentIndex: 0,
-//   setPaths: (newPaths) => set({ paths: newPaths, currentIndex: 0 }),
-//   nextPath: () => {
-//     const { paths, currentIndex } = get();
-//     return paths[currentIndex + 1] ?? null;
-//   },
-//   goToNext: () => {
-//     const { paths, currentIndex } = get();
-//     if (currentIndex + 1 < paths.length) {
-//       set({ currentIndex: currentIndex + 1 });
-//     }
-//   },
-// }));
-
 import { create } from 'zustand';
 
 interface PathStore {
