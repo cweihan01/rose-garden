@@ -3,16 +3,15 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View, Text, Image, SafeAreaView, TouchableOpacity } from 'react-native';
 import { Calendar } from 'react-native-calendars';
+
 // import { useNavigation, NavigationProp } from '@react-navigation/native';
+import CalendarJournalEntriesList from './CalendarJournalEntriesList';
 import usePathStore from './PathStore';
-type RootStackParamList = {
-  JournalEntry: { date: string };
-};
 
 const CalendarComponent = () => {
   const router = useRouter();
   const roseBorder = require('assets/rose-calendar-border.png');
-  const { currentIndex, setCurrentIndex } = usePathStore()
+  const { setCurrentIndex } = usePathStore();
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [currentYear, setCurrentYear] = useState<number>(new Date().getFullYear());
@@ -43,62 +42,51 @@ const CalendarComponent = () => {
   };
 
   return (
-    <View className="flex-1 w-[100%] h-[100%] justify-center overflow-hidden" style={{ backgroundColor: "#FFFCED" }}>
-  
-  <View 
-  style={{
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
-    zIndex: 1,
-    pointerEvents: 'none',
-  }}
-  >
-  {/* Rose border images */}
-  <Image
-    source={roseBorder}
-    style={{
-      position: 'absolute',
-      top: 190,
-      left: 10,
-      width: 130,
-      height: 130,
-      zIndex: 10,
-      transform: [{ rotate: '0deg' }], 
-      
-    }}
-
-  />
-  <Image
-    source={roseBorder}
-    style={{
-      position: 'absolute',
-      top: 514,
-      left: 250,
-      width: 130,
-      height: 130,
-      zIndex: 10,
-      transform: [{ rotate: '120deg' }, {scaleX: -1} ], 
-    }}
-  />
-  </View>
-      <TouchableOpacity onPress={goBack} style={{ position: 'absolute', top: 100, left: 30 }}>
+    <SafeAreaView className="h-[100%] w-[100%] " style={{ backgroundColor: '#FFFCED' }}>
+      <View className="flex-row items-center justify-between px-5">
+        <TouchableOpacity onPress={goBack}>
           <AntDesign name="left" size={40} color="#CDA68C" />
         </TouchableOpacity>
 
         <TouchableOpacity onPress={goGarden}>
           <Text>Garden View</Text>
-      </TouchableOpacity>
+        </TouchableOpacity>
+      </View>
 
+      <View>
+        <Image
+          source={roseBorder}
+          style={{
+            position: 'absolute',
+            top: -10,
+            width: 130,
+            height: 130,
+            transform: [{ rotate: '0deg' }],
+            zIndex: 1,
+          }}
+          resizeMode="contain"
+        />
+        <Image
+          source={roseBorder}
+          style={{
+            position: 'absolute',
+            top: 285,
+            left: 250,
+            width: 130,
+            height: 130,
+            transform: [{ rotate: '120deg' }, { scaleX: -1 }],
+            zIndex: 1,
+          }}
+          resizeMode="contain"
+        />
+      </View>
 
       <Calendar
         style={{
           borderRadius: 10,
           borderWidth: 1,
           borderColor: '#3B3B3B',
-          margin: 40,
+          margin: 30,
           paddingTop: 10,
           paddingBottom: 25,
         }}
@@ -151,8 +139,7 @@ const CalendarComponent = () => {
                     ? '#ffffff' // distinguish today's color
                     : 'transparent',
                 borderRadius: 30,
-              }}
-            >
+              }}>
               {image && (
                 <Image
                   source={image}
