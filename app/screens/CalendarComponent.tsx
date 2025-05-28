@@ -53,7 +53,7 @@ const CalendarComponent = () => {
         </TouchableOpacity>
       </View>
 
-      <View>
+      <View style={{ pointerEvents: 'none', zIndex: 2 }}>
         <Image
           source={roseBorder}
           style={{
