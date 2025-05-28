@@ -1,6 +1,6 @@
-import { Canvas, Group } from '@shopify/react-native-skia';
+import { Group } from '@shopify/react-native-skia';
 import { useWindowDimensions, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { Gesture } from 'react-native-gesture-handler';
 import {
   useDerivedValue,
   useSharedValue,
@@ -8,6 +8,7 @@ import {
   withDecay,
   withSpring,
 } from 'react-native-reanimated';
+import Touchable from 'react-native-skia-gesture';
 
 const applyResistance = (num: number, boundary: number, strength = 1) => {
   'worklet';
@@ -152,19 +153,18 @@ const ZoomPanCanvas = ({ disabled = false, children }: ZoomPanCanvasProps) => {
       }
     });
 
-  const combinedGesture = Gesture.Simultaneous(panGesture, pinchGesture);
   const animatedTransform = useDerivedValue(() => {
     return [{ translateX: panX.value }, { translateY: panY.value }, { scale: scale.value }];
   });
 
   return (
-    <View className="absolute">
-      <GestureDetector gesture={combinedGesture}>
-        <Canvas style={{ width, height }}>
+    <>
+      <View className="absolute">
+        <Touchable.Canvas style={{ width, height }} additionalGestures={[panGesture, pinchGesture]}>
           <Group transform={animatedTransform}>{children}</Group>
-        </Canvas>
-      </GestureDetector>
-    </View>
+        </Touchable.Canvas>
+      </View>
+    </>
   );
 };
 

@@ -8,11 +8,14 @@ import {
   Line,
   useSVG,
   ImageSVG,
+  Skia,
+  Circle,
+  Paint,
 } from '@shopify/react-native-skia';
 import { SeedStatus } from 'app/screens/GardenScreen';
 import { FLOWER_SVGS } from 'assets/flowers/flowers';
 import { PlantRow } from 'db/api';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import {
   useSharedValue,
@@ -23,17 +26,38 @@ import {
   SharedValue,
   useAnimatedReaction,
   Easing,
+  clamp,
+  runOnJS,
 } from 'react-native-reanimated';
+import { useGestureHandler, withTouchableHandler } from 'react-native-skia-gesture';
 
 interface SeedProps {
   x: SharedValue<number>;
   y: SharedValue<number>;
-  radius: SharedValue<number>;
   status: SharedValue<SeedStatus>;
-  flower: PlantRow;
+  seed: PlantRow;
 }
 
-export const Seed = ({ x, y, radius, status, flower }: SeedProps) => {
+export const Seed = ({ x, y, status, seed }: SeedProps) => {
+  // react state seed status for conditional rendering
+  const [seedStatusState, setSeedStatusState] = useState<SeedStatus>('init');
+  // syncing between shared value and react state
+  useAnimatedReaction(
+    () => {
+      return status.value;
+    },
+    (currentValue, previousValue) => {
+      if (currentValue !== previousValue) {
+        runOnJS(setSeedStatusState)(currentValue);
+      }
+    }
+  );
+
+  // initial seed radius
+  const initRadius = 20;
+  const radius = useSharedValue(initRadius);
+  const circleRadius = useDerivedValue(() => radius.value + 16);
+
   // combine translate and wiggle
   const maxAngle = useDerivedValue(() => (status.value === 'init' ? 30 : 10), [status]);
   const angle = useSharedValue(0);
@@ -71,6 +95,30 @@ export const Seed = ({ x, y, radius, status, flower }: SeedProps) => {
       }
     }
   );
+  const { width, height } = useWindowDimensions();
+
+  const context = useSharedValue({ x: 0, y: 0 });
+  const circleGesture = useGestureHandler({
+    onStart: () => {
+      'worklet'; // Remember the 'worklet' keyword
+      context.value = {
+        x: x.value,
+        y: y.value,
+      };
+      if (status.value === 'init') {
+        status.value = 'moving';
+      }
+    },
+    onActive: ({ translationX, translationY }) => {
+      'worklet';
+      const marginX = 24;
+      const minY = 144;
+      const maxY = height - 72;
+
+      x.value = clamp(context.value.x + translationX, marginX, width - marginX);
+      y.value = clamp(context.value.y + translationY, minY, maxY);
+    },
+  });
 
   const transform = useDerivedValue(() => [
     { translateX: x.value },
@@ -88,11 +136,28 @@ export const Seed = ({ x, y, radius, status, flower }: SeedProps) => {
   const seedSize = useDerivedValue(() => radius.value * 2);
 
   const seedImage = useImage(require('assets/flowers/seed.png'));
+  const TouchableImage = withTouchableHandler(Image);
+  const touchablePath = useDerivedValue(() => {
+    // big hitslop to make the seed easier to drag
+    return Skia.Path.Make().addCircle(x.value, y.value, radius.value + 72);
+  }, [x, y]);
+
   return (
     <>
+      {seedStatusState === 'init' && (
+        <Circle cx={x} cy={y} r={circleRadius} color="rgba(251, 249, 236, 0.9)">
+          <Paint color="rgb( 74,  74,  74)" style="stroke" strokeWidth={4} />
+        </Circle>
+      )}
       <Group transform={transform}>
-        <Image image={seedImage} width={seedSize} height={seedSize} />
         <Shadow dx={0} dy={8} blur={8} color={shadowColor} />
+        <TouchableImage
+          image={seedImage}
+          width={seedSize}
+          height={seedSize}
+          touchablePath={touchablePath}
+          {...circleGesture}
+        />
       </Group>
     </>
   );
