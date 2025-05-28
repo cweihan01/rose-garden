@@ -3,12 +3,15 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View, Text, Image, SafeAreaView, TouchableOpacity } from 'react-native';
 import { Calendar } from 'react-native-calendars';
-// import { useNavigation, NavigationProp } from '@react-navigation/native';
 
+// import { useNavigation, NavigationProp } from '@react-navigation/native';
 import CalendarJournalEntriesList from './CalendarJournalEntriesList';
+import usePathStore from './PathStore';
 
 const CalendarComponent = () => {
   const router = useRouter();
+  const roseBorder = require('assets/rose-calendar-border.png');
+  const { setCurrentIndex } = usePathStore();
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [currentYear, setCurrentYear] = useState<number>(new Date().getFullYear());
@@ -18,18 +21,19 @@ const CalendarComponent = () => {
 
   // background rose images
   const markedDaysWithImages: Record<string, any> = {
-    '2025-05-10': require('assets/calendar-petal.png'),
-    '2025-05-11': require('assets/calendar-petal.png'),
-    '2025-05-12': require('assets/calendar-petal.png'),
-    '2025-05-13': require('assets/calendar-petal.png'),
-    '2025-05-01': require('assets/calendar-petal.png'),
-    '2025-05-21': require('assets/calendar-petal.png'),
-    '2025-05-16': require('assets/calendar-petal.png'),
-    '2025-05-26': require('assets/calendar-petal.png'),
-    '2025-05-30': require('assets/calendar-petal.png'),
+    '2025-05-10': require('assets/rose-petal.png'),
+    '2025-05-11': require('assets/rose-petal.png'),
+    '2025-05-12': require('assets/rose-petal.png'),
+    '2025-05-13': require('assets/rose-petal.png'),
+    '2025-05-01': require('assets/rose-petal.png'),
+    '2025-05-21': require('assets/rose-petal.png'),
+    '2025-05-16': require('assets/rose-petal.png'),
+    '2025-05-26': require('assets/rose-petal.png'),
+    '2025-05-30': require('assets/rose-petal.png'),
   };
 
   const goBack = () => {
+    setCurrentIndex(0);
     router.replace('/');
   };
 
@@ -38,12 +42,8 @@ const CalendarComponent = () => {
   };
 
   return (
-    <SafeAreaView
-      className="flex-column h-[100%] w-[100%] flex-1"
-      style={{ backgroundColor: '#FFFCED', paddingVertical: 10 }}>
-      <View
-        className="flex-row items-center justify-between"
-        style={{ paddingVertical: 8, paddingHorizontal: 16 }}>
+    <SafeAreaView className="h-[100%] w-[100%] " style={{ backgroundColor: '#FFFCED' }}>
+      <View className="flex-row items-center justify-between px-5">
         <TouchableOpacity onPress={goBack}>
           <AntDesign name="left" size={40} color="#CDA68C" />
         </TouchableOpacity>
@@ -53,14 +53,42 @@ const CalendarComponent = () => {
         </TouchableOpacity>
       </View>
 
+      <View>
+        <Image
+          source={roseBorder}
+          style={{
+            position: 'absolute',
+            top: -10,
+            width: 130,
+            height: 130,
+            transform: [{ rotate: '0deg' }],
+            zIndex: 1,
+          }}
+          resizeMode="contain"
+        />
+        <Image
+          source={roseBorder}
+          style={{
+            position: 'absolute',
+            top: 285,
+            left: 250,
+            width: 130,
+            height: 130,
+            transform: [{ rotate: '120deg' }, { scaleX: -1 }],
+            zIndex: 1,
+          }}
+          resizeMode="contain"
+        />
+      </View>
+
       <Calendar
         style={{
           borderRadius: 10,
           borderWidth: 1,
           borderColor: '#3B3B3B',
-          marginVertical: 10,
-          marginHorizontal: 14,
-          padding: 19,
+          margin: 40,
+          paddingTop: 10,
+          paddingBottom: 25,
         }}
         theme={{
           calendarBackground: '#B7D798',
@@ -72,10 +100,10 @@ const CalendarComponent = () => {
           textSectionTitleColor: '#3B3B3B',
           dayTextColor: '#3B3B3B',
           arrowColor: '#3B3B3B',
-          textDayFontSize: 20,
-          textMonthFontSize: 24,
+          textDayFontSize: 12,
+          textMonthFontSize: 20,
           textMonthFontWeight: 700,
-          textDayHeaderFontSize: 14,
+          textDayHeaderFontSize: 15,
           textDayHeaderFontWeight: 600,
         }}
         onDayPress={(day) => {
@@ -100,8 +128,8 @@ const CalendarComponent = () => {
                 }
               }}
               style={{
-                width: 45,
-                height: 45,
+                width: 30,
+                height: 25,
                 justifyContent: 'center',
                 alignItems: 'center',
                 position: 'relative',
@@ -110,17 +138,17 @@ const CalendarComponent = () => {
                   : isToday
                     ? '#ffffff' // distinguish today's color
                     : 'transparent',
-                borderRadius: 25,
+                borderRadius: 30,
               }}>
               {image && (
                 <Image
                   source={image}
                   style={{
                     position: 'absolute',
-                    width: 15,
-                    height: 15,
-                    right: 5,
-                    top: 20,
+                    width: 11,
+                    height: 12,
+                    left: 21,
+                    top: -4,
                     borderRadius: 0,
                   }}
                 />
