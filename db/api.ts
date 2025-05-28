@@ -1,5 +1,5 @@
 import { drizzle } from 'drizzle-orm/expo-sqlite';
-import { eq, and, or } from 'drizzle-orm';
+import { eq, and, or, sql } from 'drizzle-orm';
 import * as SQLite from 'expo-sqlite';
 import {
   userTable,
@@ -34,10 +34,31 @@ export const getUser = async () => {
 };
 
 ///////////////////////////////////////////////////////////////////////////////
-// 3. Journal Entries (Rose, Bud, Thorn) API
+// 3. Journal Entry API (Rose, Bud, Thorn) API
 ///////////////////////////////////////////////////////////////////////////////
 export type JournalEntryRow = typeof journalEntryTable.$inferSelect;
 export type NewJournalEntry = typeof journalEntryTable.$inferInsert;
+
+/** Get all journal entries. */
+export const getJournalEntries = async (): Promise<JournalEntryRow[]> => {
+  return db.select().from(journalEntryTable);
+};
+
+/** Get all journal entries for the current month and year. */
+export const getJournalEntriesByMonth = async (
+  month: number,
+  year: number
+): Promise<JournalEntryRow[]> => {
+  // Build "YYYY-MM"
+  const mm = month.toString().padStart(2, '0');
+  const prefix = `${year}-${mm}`;
+
+  // SQLite: substr(date, 1, 7) = 'YYYY-MM'
+  return db
+    .select()
+    .from(journalEntryTable)
+    .where(sql`substr(${journalEntryTable.date}, 1, 7) = ${prefix}`);
+};
 
 /** Add journal entry: requires rose, bud, and thorn. */
 export const addJournalEntry = async (

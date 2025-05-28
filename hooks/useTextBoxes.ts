@@ -40,6 +40,10 @@ export function useTextBoxes(initialBoxes: TextBox[] = []) {
     ]);
   };
 
+  const removeTextBox = (id: number) => {
+    setTextBoxes((prev) => prev.filter((box) => box.id !== id));
+  };
+
   const dismissKeyboard = () => {
     Keyboard.dismiss();
   };
@@ -50,6 +54,7 @@ export function useTextBoxes(initialBoxes: TextBox[] = []) {
     toggleEdit,
     updateText,
     addTextBox,
+    removeTextBox,
     dismissKeyboard,
   };
 }

@@ -1,22 +1,23 @@
-import { View, Text, Image } from 'react-native';
-import React, { useState } from 'react';
-import { Calendar } from 'react-native-calendars';
-import { TouchableOpacity } from 'react-native';
-// import { useNavigation, NavigationProp } from '@react-navigation/native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
 import AntDesign from '@expo/vector-icons/AntDesign';
+import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { View, Text, Image, SafeAreaView, TouchableOpacity } from 'react-native';
+import { Calendar } from 'react-native-calendars';
+// import { useNavigation, NavigationProp } from '@react-navigation/native';
 import usePathStore from './PathStore';
 type RootStackParamList = {
   JournalEntry: { date: string };
 };
 
 const CalendarComponent = () => {
-
   const router = useRouter();
   const roseBorder = require('assets/rose-calendar-border.png');
   const { currentIndex, setCurrentIndex } = usePathStore()
 
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [currentYear, setCurrentYear] = useState<number>(new Date().getFullYear());
+  const [currentMonth, setCurrentMonth] = useState<number>(new Date().getMonth() + 1);
+
   const today = new Date().toISOString().split('T')[0];
 
   // background rose images
@@ -35,11 +36,11 @@ const CalendarComponent = () => {
   const goBack = () => {
     setCurrentIndex(0);
     router.replace('/');
-  }
+  };
 
   const goGarden = () => {
     router.replace('/screens/GardenScreen');
-  }
+  };
 
   return (
     <View className="flex-1 w-[100%] h-[100%] justify-center overflow-hidden" style={{ backgroundColor: "#FFFCED" }}>
@@ -85,9 +86,9 @@ const CalendarComponent = () => {
   </View>
       <TouchableOpacity onPress={goBack} style={{ position: 'absolute', top: 100, left: 30 }}>
           <AntDesign name="left" size={40} color="#CDA68C" />
-      </TouchableOpacity>
+        </TouchableOpacity>
 
-      <TouchableOpacity onPress={goGarden} style={{ position: 'absolute', top: 120, left: 280 }}>
+        <TouchableOpacity onPress={goGarden}>
           <Text>Garden View</Text>
       </TouchableOpacity>
 
@@ -117,12 +118,13 @@ const CalendarComponent = () => {
           textDayHeaderFontSize: 15,
           textDayHeaderFontWeight: 600,
         }}
-
         onDayPress={(day) => {
           setSelectedDate(day.dateString);
-            router.replace({ pathname: '/screens/JournalEntry', params: { date: day.dateString } });
         }}
-
+        onMonthChange={({ year, month }) => {
+          setCurrentYear(year);
+          setCurrentMonth(month);
+        }}
         dayComponent={({ date, state }) => {
           const image = date ? markedDaysWithImages[date.dateString] : undefined;
           const isSelected = date?.dateString === selectedDate;
@@ -132,15 +134,15 @@ const CalendarComponent = () => {
             <TouchableOpacity
               onPress={() => {
                 if (date) {
-                  setSelectedDate(date.dateString);
-                  router.push({ pathname: '/screens/JournalEntry', params: { date: date.dateString } });
+                  // Allow unselecting a calendar date
+                  if (selectedDate && selectedDate === date.dateString) setSelectedDate(null);
+                  else setSelectedDate(date.dateString);
                 }
               }}
               style={{
                 width: 30,
                 height: 30,
                 justifyContent: 'center',
-                
                 alignItems: 'center',
                 position: 'relative',
                 backgroundColor: isSelected
@@ -166,23 +168,27 @@ const CalendarComponent = () => {
               )}
               <Text
                 style={{
-                  color:
-                    state === 'disabled'
-                      ? '#ffffff'
-                      : '#3B3B3B',
+                  color: state === 'disabled' ? '#ffffff' : '#3B3B3B',
                   fontWeight: 'bold',
                   zIndex: 1,
                   fontSize: 16,
                   fontFamily: 'Fredoka',
-                }}
-              >
+                }}>
                 {date?.day ?? ''}
               </Text>
             </TouchableOpacity>
           );
         }}
       />
-    </View>
+
+      <View style={{ flex: 1 }}>
+        <CalendarJournalEntriesList
+          selectedDate={selectedDate}
+          year={currentYear}
+          month={currentMonth}
+        />
+      </View>
+    </SafeAreaView>
   );
 };
 
