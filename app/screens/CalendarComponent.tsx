@@ -1,36 +1,36 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
+import { getJournalEntriesByMonth, JournalEntryRow } from 'db/api';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Image, SafeAreaView, TouchableOpacity } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 
-// import { useNavigation, NavigationProp } from '@react-navigation/native';
 import CalendarJournalEntriesList from './CalendarJournalEntriesList';
 import usePathStore from './PathStore';
+
 
 const CalendarComponent = () => {
   const router = useRouter();
   const roseBorder = require('assets/rose-calendar-border.png');
   const { setCurrentIndex } = usePathStore();
 
+  const [entries, setEntries] = useState<JournalEntryRow[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [currentYear, setCurrentYear] = useState<number>(new Date().getFullYear());
   const [currentMonth, setCurrentMonth] = useState<number>(new Date().getMonth() + 1);
-
   const today = new Date().toISOString().split('T')[0];
 
-  // background rose images
-  const markedDaysWithImages: Record<string, any> = {
-    '2025-05-10': require('assets/rose-petal.png'),
-    '2025-05-11': require('assets/rose-petal.png'),
-    '2025-05-12': require('assets/rose-petal.png'),
-    '2025-05-13': require('assets/rose-petal.png'),
-    '2025-05-01': require('assets/rose-petal.png'),
-    '2025-05-21': require('assets/rose-petal.png'),
-    '2025-05-16': require('assets/rose-petal.png'),
-    '2025-05-26': require('assets/rose-petal.png'),
-    '2025-05-30': require('assets/rose-petal.png'),
-  };
+  // Load all entries for the current month
+  useEffect(() => {
+    (async () => {
+      const rows = await getJournalEntriesByMonth(currentMonth, currentYear);
+      rows.sort((a, b) => (a.date < b.date ? 1 : -1));
+      setEntries(rows);
+    })();
+  }, [currentMonth, currentYear]);
+
+  // Build a lookup of dates that have entries
+  const datesOfEntries = new Set(entries.map((e) => e.date));
 
   const goBack = () => {
     setCurrentIndex(0);
@@ -53,7 +53,7 @@ const CalendarComponent = () => {
         </TouchableOpacity>
       </View>
 
-      <View>
+      <View style={{ pointerEvents: 'none', zIndex: 2 }}>
         <Image
           source={roseBorder}
           style={{
@@ -114,7 +114,7 @@ const CalendarComponent = () => {
           setCurrentMonth(month);
         }}
         dayComponent={({ date, state }) => {
-          const image = date ? markedDaysWithImages[date.dateString] : undefined;
+          const showPetal = date ? datesOfEntries.has(date.dateString) : false;
           const isSelected = date?.dateString === selectedDate;
           const isToday = date?.dateString === today;
 
@@ -140,9 +140,9 @@ const CalendarComponent = () => {
                     : 'transparent',
                 borderRadius: 30,
               }}>
-              {image && (
+              {showPetal && (
                 <Image
-                  source={image}
+                  source={require('assets/calendar-petal.png')}
                   style={{
                     position: 'absolute',
                     width: 11,
@@ -169,11 +169,7 @@ const CalendarComponent = () => {
       />
 
       <View style={{ flex: 1 }}>
-        <CalendarJournalEntriesList
-          selectedDate={selectedDate}
-          year={currentYear}
-          month={currentMonth}
-        />
+        <CalendarJournalEntriesList entries={entries} selectedDate={selectedDate} />
       </View>
     </SafeAreaView>
   );

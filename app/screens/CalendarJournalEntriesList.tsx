@@ -5,25 +5,14 @@ import { getJournalEntriesByMonth, JournalEntryRow } from 'db/api';
 import CalendarJournalEntryCard from './CalendarJournalEntryCard';
 
 type Props = {
+  entries: JournalEntryRow[];
   selectedDate: string | null;
-  year: number;
-  month: number;
 };
 
-export default function CalendarJournalEntriesList({ selectedDate, year, month }: Props) {
+export default function CalendarJournalEntriesList({ entries, selectedDate }: Props) {
   const router = useRouter();
-  const [entries, setEntries] = useState<JournalEntryRow[]>([]);
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const listRef = useRef<FlatList<JournalEntryRow>>(null);
-
-  // Load all entries
-  useEffect(() => {
-    (async () => {
-      const rows = await getJournalEntriesByMonth(month, year);
-      rows.sort((a, b) => (a.date < b.date ? 1 : -1));
-      setEntries(rows);
-    })();
-  }, [month, year]);
 
   // Scroll to selected date on change
   useEffect(() => {
