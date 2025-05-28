@@ -8,26 +8,29 @@ import GestureRecognizer from 'react-native-swipe-gestures';
 
 export default function RoseEntry() {
     const router = useRouter();
-    const { entryName } = useLocalSearchParams();
-    const { selectedPages, currentIndex, setCurrentIndex } = usePathStore();
-    const [inputValue, setInputValue] = useState('');
+    const { journalData, setJournalData, selectedPages, currentIndex, setCurrentIndex } = usePathStore();
+    const [text, setText] = useState(journalData.rose || '');
 
     const goNext = () => {
         if (currentIndex < selectedPages.length - 1) {
+            setJournalData({ rose: text });
             console.log("Bud", currentIndex);
             router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex + 1]}`);
             setCurrentIndex(currentIndex + 1);
         } else {
+            setJournalData({ rose: text });
             router.replace('/screens/Rose-Bud-Thorn/Summary'); // End of flow
         }
     };
 
     const goBack = () => {
         if (currentIndex > 0) {
+            setJournalData({ rose: text });
             setCurrentIndex(currentIndex - 1);
             console.log(currentIndex);
             router.replace(`/screens/Rose-Bud-Thorn/${selectedPages[currentIndex - 1]}`);
         } else {
+            setJournalData({ rose: text });
             router.back(); // Go back to selection screen
         }
     };
@@ -37,7 +40,6 @@ export default function RoseEntry() {
     }
 
     return (
-        
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <View className="flex-1 justify-center" style={{ backgroundColor: '#FFFCED' }}>
             <View
@@ -64,7 +66,7 @@ export default function RoseEntry() {
                     />
                     <Image
                         source={require('../../../assets/rose-write-icon.png')}
-                        style={{ width: 100, height: 100, position: 'absolute', top: 40 }}
+                        style={{ width: 145, height: 145, position: 'absolute', top: 20 }}
                         resizeMode="contain"
                     />
                 </View>
@@ -85,8 +87,8 @@ export default function RoseEntry() {
                         textAlignVertical: 'top',
                         padding: 10,
                     }}
-                    value={inputValue}
-                    onChangeText={setInputValue}
+                    value={text}
+                    onChangeText={setText}
                     placeholder="Type here"
                     multiline
                     numberOfLines={5}

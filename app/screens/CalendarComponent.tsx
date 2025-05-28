@@ -1,14 +1,18 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
+import { getJournalEntriesByMonth, JournalEntryRow } from 'db/api';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { View, Text, Image, SafeAreaView, TouchableOpacity } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 
 import CalendarJournalEntriesList from './CalendarJournalEntriesList';
-import { getJournalEntriesByMonth, JournalEntryRow } from 'db/api';
+import usePathStore from './PathStore';
+
 
 const CalendarComponent = () => {
   const router = useRouter();
+  const roseBorder = require('assets/rose-calendar-border.png');
+  const { setCurrentIndex } = usePathStore();
 
   const [entries, setEntries] = useState<JournalEntryRow[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -29,6 +33,7 @@ const CalendarComponent = () => {
   const datesOfEntries = new Set(entries.map((e) => e.date));
 
   const goBack = () => {
+    setCurrentIndex(0);
     router.replace('/');
   };
 
@@ -37,12 +42,8 @@ const CalendarComponent = () => {
   };
 
   return (
-    <SafeAreaView
-      className="flex-column h-[100%] w-[100%] flex-1"
-      style={{ backgroundColor: '#FFFCED', paddingVertical: 10 }}>
-      <View
-        className="flex-row items-center justify-between"
-        style={{ paddingVertical: 8, paddingHorizontal: 16 }}>
+    <SafeAreaView className="h-[100%] w-[100%] " style={{ backgroundColor: '#FFFCED' }}>
+      <View className="flex-row items-center justify-between px-5">
         <TouchableOpacity onPress={goBack}>
           <AntDesign name="left" size={40} color="#CDA68C" />
         </TouchableOpacity>
@@ -52,14 +53,42 @@ const CalendarComponent = () => {
         </TouchableOpacity>
       </View>
 
+      <View>
+        <Image
+          source={roseBorder}
+          style={{
+            position: 'absolute',
+            top: -10,
+            width: 130,
+            height: 130,
+            transform: [{ rotate: '0deg' }],
+            zIndex: 1,
+          }}
+          resizeMode="contain"
+        />
+        <Image
+          source={roseBorder}
+          style={{
+            position: 'absolute',
+            top: 285,
+            left: 250,
+            width: 130,
+            height: 130,
+            transform: [{ rotate: '120deg' }, { scaleX: -1 }],
+            zIndex: 1,
+          }}
+          resizeMode="contain"
+        />
+      </View>
+
       <Calendar
         style={{
           borderRadius: 10,
           borderWidth: 1,
           borderColor: '#3B3B3B',
-          marginVertical: 10,
-          marginHorizontal: 14,
-          padding: 19,
+          margin: 40,
+          paddingTop: 10,
+          paddingBottom: 25,
         }}
         theme={{
           calendarBackground: '#B7D798',
@@ -71,10 +100,10 @@ const CalendarComponent = () => {
           textSectionTitleColor: '#3B3B3B',
           dayTextColor: '#3B3B3B',
           arrowColor: '#3B3B3B',
-          textDayFontSize: 20,
-          textMonthFontSize: 24,
+          textDayFontSize: 12,
+          textMonthFontSize: 20,
           textMonthFontWeight: 700,
-          textDayHeaderFontSize: 14,
+          textDayHeaderFontSize: 15,
           textDayHeaderFontWeight: 600,
         }}
         onDayPress={(day) => {
@@ -99,8 +128,8 @@ const CalendarComponent = () => {
                 }
               }}
               style={{
-                width: 45,
-                height: 45,
+                width: 30,
+                height: 25,
                 justifyContent: 'center',
                 alignItems: 'center',
                 position: 'relative',
@@ -109,17 +138,17 @@ const CalendarComponent = () => {
                   : isToday
                     ? '#ffffff' // distinguish today's color
                     : 'transparent',
-                borderRadius: 25,
+                borderRadius: 30,
               }}>
               {showPetal && (
                 <Image
                   source={require('assets/calendar-petal.png')}
                   style={{
                     position: 'absolute',
-                    width: 15,
-                    height: 15,
-                    right: 5,
-                    top: 20,
+                    width: 11,
+                    height: 12,
+                    left: 21,
+                    top: -4,
                     borderRadius: 0,
                   }}
                 />

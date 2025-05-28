@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { View, Text, Image, ImageBackground, TouchableOpacity, StyleSheet } from 'react-native'
 
 export default function RoseBudThorn() {
-    const { selectedPages, addPage, removePage } = usePathStore(); // Access Zustand store
+    const { clearJournalEntry, selectedPages, addPage, removePage } = usePathStore(); // Access Zustand store
     const router = useRouter();
 
     // Helper to map selectedPages to buttonColors
@@ -31,6 +31,12 @@ export default function RoseBudThorn() {
         if (selectedPages.includes(page)) {
             removePage(page); // Remove page from Zustand store
             console.log('remove pages');
+
+            // also clear the corresponding journal entry
+            if (page === 'RoseEntry') clearJournalEntry('rose');
+            if (page === 'BudEntry') clearJournalEntry('bud');
+            if (page === 'ThornEntry') clearJournalEntry('thorn');
+
         } else {
             addPage(page); // Add page to Zustand store
             console.log('add pages');
@@ -69,18 +75,38 @@ export default function RoseBudThorn() {
 
             <View style={{ position: 'absolute', bottom: 40, width: '100%', alignItems: 'center' }}>
                 <TouchableOpacity
-                    className="py-4 px-6 w-[100px] bg-[#FFEFBD] rounded-full border-[1.5px] border-[#471718] items-center justify-center"
                     onPress={() => {
                         if (selectedPages.length > 0) {
-                            const currentIndex = 0; // Get the current index or default to 0
-                            const nextPage = selectedPages[currentIndex]; // Get the page at the current index
-                            router.push(`/screens/Rose-Bud-Thorn/${nextPage}`); // Navigate to the current page
+                            const currentIndex = 0;
+                            const nextPage = selectedPages[currentIndex];
+                            router.push(`/screens/Rose-Bud-Thorn/${nextPage}`);
                         } else {
                             alert('Please select at least one option.');
                         }
                     }}
+                    style={{
+                        backgroundColor: '#FFEFBD',
+                        paddingVertical: 10,
+                        paddingHorizontal: 24,
+                        width: 120,
+                        borderRadius: 999,
+                        borderWidth: 2,
+                        borderColor: '#471718',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginBottom: 5,
+                    }}
                 >
-                    <Text className="text-[#471718] text-xl" style={{ fontFamily: 'Fredoka' }}>Next</Text>
+                    <Text
+                        style={{
+                            color: '#471718',
+                            fontSize: 18,
+                            fontFamily: 'Fredoka',
+                            fontWeight: '600',
+                        }}
+                    >
+                        Next
+                    </Text>
                 </TouchableOpacity>
             </View>
 
@@ -90,13 +116,13 @@ export default function RoseBudThorn() {
                         router.push('/screens/CalendarComponent')
                     }
                 >
-                    <Text className="text-[#471718] text-xl" style={{ fontFamily: 'Fredoka' }}>Skip</Text>
+                    <Text style={{ fontFamily: 'Fredoka', color: '#471718', fontSize: 18 }}>Skip</Text>
                 </TouchableOpacity>
             </View>
 
-            <View className="flex-1 items-center" style={{ position: 'absolute', top: 120, width: '100%' }}>
-                <Text className="text-xl" style={{ fontFamily: 'Fredoka' }}>
-                    Good Evening! {'\n'}What would you like to journal about today?
+            <View className="flex-1 items-center" style={{ position: 'absolute', top: 100, width: '100%'}}>
+                <Text style={{ fontFamily: 'Fredoka', textAlign: 'center', fontSize: 24, color: '#471718'}}>
+                    Good Evening! {'\n'}What would you like to {'\n'}journal about today?
                 </Text>
             </View>
         </ImageBackground>
@@ -110,33 +136,43 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     circleButton: {
-        width: 150,
-        height: 150,
-        borderRadius: 70,
+        width: 160,
+        height: 160,
+        borderRadius: 80,
         borderWidth: 8,
         borderColor: '#FFEFBD',
     },
     firstButton: {
         position: 'absolute',
-        top: 220,
-        left: 120,
+        width: 180,
+        height: 180,
+        borderRadius: 90,
+        top: 210,
+        left: 99,
     },
     secondButton: {
         position: 'absolute',
-        top: 390,
-        left: 120,
+        top: 415,
+        left: 115,
+        width: 140,
+        height: 140,
+        borderRadius: 80,
     },
     thirdButton: {
         position: 'absolute',
-        top: 560,
+        width: 130,
+        height: 130,
+        borderRadius: 90,
+        top: 570,
         left: 120,
     },
     overlayImage: {
         position: 'absolute',
-        top: 200,
-        left: 100,
+        top: -21,
+        left: 105,
         right: 0,
-        bottom: 0,
         resizeMode: 'contain', // Adjust as needed
+        width: 160, // set a specific width
+        height: 1000, // set a specific height
     },
 });
