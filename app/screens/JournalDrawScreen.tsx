@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Eraser from 'assets/eraser.svg';
 import * as MediaLibrary from 'expo-media-library';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import useDrawing from 'hooks/useDrawing';
 import { TextBox, useTextBoxes } from 'hooks/useTextBoxes';
@@ -14,7 +15,6 @@ import {
   Alert,
   StatusBar,
   Modal,
-  PanResponder,
   Image,
   StyleSheet,
   FlatList,
@@ -22,6 +22,7 @@ import {
   TextInput,
   Text,
   TouchableWithoutFeedback,
+  PanResponder,
 } from 'react-native';
 import Draggable from 'react-native-draggable';
 import {
@@ -31,15 +32,7 @@ import {
   State,
   GestureHandlerRootView,
 } from 'react-native-gesture-handler';
-import Svg, {
-  Path,
-  G,
-  Circle,
-  Defs,
-  RadialGradient,
-  Stop,
-  // Image as SvgImage,
-} from 'react-native-svg';
+import Svg, { Path, G, Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 // Get screen dimensions
 const { width, height } = Dimensions.get('window');
@@ -58,8 +51,15 @@ const JournalDrawScreen = () => {
   });
 
   // Initialize text boxes hook
-  const { textBoxes, addTextBox, updateText, handleDrag, toggleEdit, dismissKeyboard } =
-    useTextBoxes();
+  const {
+    textBoxes,
+    addTextBox,
+    handleDrag,
+    updateText,
+    toggleEdit,
+    dismissKeyboard,
+    removeTextBox,
+  } = useTextBoxes();
 
   // UI state
   const [activeTool, setActiveTool] = useState<string>('draw');
@@ -68,9 +68,29 @@ const JournalDrawScreen = () => {
   const [showColorPicker, setShowColorPicker] = useState<boolean>(false);
   const [selectedColor, setSelectedColor] = useState<string>(drawing.strokeColor);
 
+  // Initialize with showGallery
   const [showGallery, setShowGallery] = useState<boolean>(false);
+
+  // Separate state for device media library images and locally added images
   const [galleryImages, setGalleryImages] = useState<MediaLibrary.Asset[]>([]);
-  // const [selectedImages, setSelectedImages] = useState<string[]>([]);
+  const [locallyAddedImages, setLocallyAddedImages] = useState<MediaLibrary.Asset[]>([]);
+
+  // Create a custom type that extends MediaLibrary.Asset for gallery items
+  interface CustomGalleryItem extends Partial<MediaLibrary.Asset> {
+    id: string;
+    uri: string;
+    localUri?: string;
+    isAddButton?: boolean;
+  }
+
+  // Update state to use the custom type
+  const [previewImage, setPreviewImage] = useState<{
+    uri: string;
+    width: number;
+    height: number;
+    aspectRatio: number;
+  } | null>(null);
+  const [showImagePreview, setShowImagePreview] = useState<boolean>(false);
 
   // Gesture references for the selected image
   const panRef = useRef(null);
@@ -125,6 +145,7 @@ const JournalDrawScreen = () => {
     setHasUnsavedChanges(drawing.paths.length > 0 || drawing.images.length > 0);
   }, [drawing.paths, drawing.images]);
 
+  // Handle back button press
   const handleBack = () => {
     if (hasUnsavedChanges) {
       Alert.alert('Unsaved Changes', 'Do you want to save your drawing before leaving?', [
@@ -136,6 +157,7 @@ const JournalDrawScreen = () => {
     }
   };
 
+  // Save the drawing
   const saveDrawing = async (goBack = false) => {
     try {
       // Save the drawing data
@@ -219,86 +241,236 @@ const JournalDrawScreen = () => {
   // Load camera roll images
   const loadGalleryImages = async () => {
     try {
+      // Reset gallery images first to avoid showing stale data
+      setGalleryImages([]);
+
+      // Request permissions
       const { status } = await MediaLibrary.requestPermissionsAsync();
       if (status !== 'granted') {
         Alert.alert('Permission Denied', 'Allow access to your photo library to select images.');
         return;
       }
 
-      // Get all assets from the camera roll
+      // Get all assets from the camera roll with improved options
       const { assets } = await MediaLibrary.getAssetsAsync({
-        first: 20,
-        mediaType: 'photo',
-        sortBy: ['creationTime'],
+        first: 29, // Show more images for better selection
+        mediaType: MediaLibrary.MediaType.photo,
+        sortBy: [MediaLibrary.SortBy.creationTime],
       });
 
-      setGalleryImages(assets);
+      if (!assets || assets.length === 0) {
+        Alert.alert('No Images', 'No images found in your photo library.');
+        return;
+      }
+
+      // Process the gallery images
+      const processedAssets = await Promise.all(
+        assets.map(async (asset) => {
+          if (!asset || !asset.id) return null;
+
+          try {
+            const assetInfo = await MediaLibrary.getAssetInfoAsync(asset.id);
+            // Get the local URI
+            const localUri =
+              (assetInfo && assetInfo.localUri) ||
+              (assetInfo && assetInfo.uri) ||
+              (asset && asset.uri) ||
+              '';
+
+            if (!localUri) {
+              console.warn(`No valid URI found for asset ${asset.id}`);
+              return null;
+            }
+
+            return {
+              ...asset,
+              localUri,
+            };
+          } catch (err) {
+            console.error(`Error processing asset ${asset.id}:`, err);
+            return null;
+          }
+        })
+      );
+
+      // Filter out null assets (those that failed to process)
+      const validAssets = processedAssets.filter((asset) => asset !== null);
+
+      // Get all URIs that have been added to the canvas already
+      const addedToCanvasUris = new Set();
+      drawing.images.forEach((image) => {
+        if (image && image.uri) addedToCanvasUris.add(image.uri);
+      });
+
+      // Show all valid library images in the gallery regardless of whether they're on canvas
+      // The "unique" constraint is now only about preventing duplicates in the gallery display
+      const uniqueAssets = validAssets.reduce((unique, asset) => {
+        if (!asset) return unique;
+
+        // Check if this asset URI already exists in our collection
+        const assetUri = asset.localUri || asset.uri || '';
+        const isDuplicate = unique.some(
+          (item) =>
+            (item.localUri && item.localUri === assetUri) || (item.uri && item.uri === assetUri)
+        );
+
+        if (!isDuplicate) {
+          unique.push(asset);
+        }
+
+        return unique;
+      }, []);
+
+      // Set the gallery to show only library assets (not mixing with locallyAddedImages)
+      setGalleryImages(uniqueAssets);
       setShowGallery(true);
     } catch (err) {
       console.error('Error loading gallery images:', err);
-      Alert.alert('Error', 'Failed to load your images.');
+      Alert.alert('Error', 'Failed to load your images. Please try again.');
     }
   };
 
-  const changeDrawMode = (mode: string) => {
-    drawing.setDrawMode(mode);
+  // Helper to get a usable URI for the gallery thumbnail display
+  const getUsableImageUri = (item: CustomGalleryItem) => {
+    if (!item || item.isAddButton) return null;
+    // If we already processed this asset and added localUri, use it
+    if (item.localUri) {
+      return item.localUri;
+    }
+    // Otherwise fall back to the original URI
+    return item.uri || null;
   };
 
   // Select image and add it to the canvas
-  const handleSelectImage = async (image: MediaLibrary.Asset) => {
-    try {
-      // Get the image info
-      const assetInfo = await MediaLibrary.getAssetInfoAsync(image.id);
-      const imageUri = assetInfo.localUri || image.uri;
+  const handleSelectImage = async (image: CustomGalleryItem) => {
+    if (!image || image.isAddButton) return;
 
-      if (imageUri) {
-        // Get the image dimensions to calculate aspect ratio
+    try {
+      // Make sure we have an ID before trying to get asset info
+      let imageUri = image.uri || ''; // Default to the image's uri with fallback to empty string
+
+      if (image.id) {
+        try {
+          // Get the image info with error handling
+          const assetInfo = await MediaLibrary.getAssetInfoAsync(image.id);
+          // Use the most reliable URI options with safe access
+          imageUri =
+            (image && image.localUri) ||
+            (assetInfo && assetInfo.localUri) ||
+            (assetInfo && assetInfo.uri) ||
+            (image && image.uri) ||
+            '';
+        } catch (infoErr) {
+          console.warn('Error getting asset info, using direct URI:', infoErr);
+          // Continue with the default URI if assetInfo fails
+        }
+      }
+
+      // Fall back to file system for problematic URLs if needed
+      if (imageUri && imageUri.startsWith('ph://')) {
+        try {
+          const { FileSystem } = require('expo-file-system');
+          // Create a unique filename in the app's cache directory
+          const fileUri = `${FileSystem.cacheDirectory}temp_${Date.now()}.jpg`;
+          // Copy the asset to local cache as a file
+          await FileSystem.copyAsync({
+            from: imageUri,
+            to: fileUri,
+          });
+          // Use the local file URI instead
+          imageUri = fileUri;
+        } catch (fileErr) {
+          console.error('Error copying file from photo library:', fileErr);
+          // Continue with the original URI if file system operations fail
+        }
+      }
+
+      // Check if we have a valid URI at this point
+      if (!imageUri) {
+        Alert.alert('Error', 'Unable to access the selected image.');
+        return;
+      }
+
+      // Get image size with error handling
+      try {
         Image.getSize(
           imageUri,
           (imgWidth, imgHeight) => {
-            // Calculate the size to fit on canvas while maintaining aspect ratio
-            const maxSize = Math.min(width, height) * 0.5; // Max 50% of screen dimension
-            const aspectRatio = imgWidth / imgHeight;
+            try {
+              // Calculate the size to fit on canvas while maintaining aspect ratio
+              const maxSize = Math.min(width, height) * 0.5; // Max 50% of screen dimension
+              const aspectRatio = imgWidth / imgHeight;
 
-            let displayWidth, displayHeight;
+              let displayWidth, displayHeight;
 
-            if (aspectRatio > 1) {
-              // Width is larger than height
-              displayWidth = maxSize;
-              displayHeight = maxSize / aspectRatio;
-            } else {
-              // Height is larger than or equal to width
-              displayHeight = maxSize;
-              displayWidth = maxSize * aspectRatio;
+              if (aspectRatio > 1) {
+                // Width is larger than height
+                displayWidth = maxSize;
+                displayHeight = maxSize / aspectRatio;
+              } else {
+                // Height is larger than or equal to width
+                displayHeight = maxSize;
+                displayWidth = maxSize * aspectRatio;
+              }
+
+              // Place in center of canvas
+              const x = (width - displayWidth) / 2;
+              const y = (height - displayHeight) / 2;
+
+              // Add image to drawing
+              drawing.addImage(imageUri, x, y, displayWidth, displayHeight);
+              setShowGallery(false);
+
+              // Clear animation values
+              translateX.setValue(0);
+              translateY.setValue(0);
+              scale.setValue(1);
+              rotate.setValue(0);
+              lastOffset.current = { x: 0, y: 0, scale: 1, rotation: 0 };
+
+              // Add the image to locally added images
+              const newGalleryImage: MediaLibrary.Asset = {
+                id: `local_${Date.now()}`,
+                uri: imageUri,
+                localUri: imageUri,
+                width: imgWidth || 800,
+                height: imgHeight || 600,
+                creationTime: Date.now(),
+                modificationTime: Date.now(), // Required property
+                duration: 0, // Required property
+                filename: `image_${Date.now()}.jpg`,
+                mediaType: 'photo',
+              };
+
+              // Update both state variables in a single render cycle
+              const updatedLocalImages = [newGalleryImage, ...locallyAddedImages];
+              setLocallyAddedImages(updatedLocalImages);
+            } catch (layoutErr) {
+              console.error('Error calculating image layout:', layoutErr);
+              Alert.alert('Error', 'Failed to process the selected image layout.');
             }
-
-            // Place in center of canvas
-            const x = (width - displayWidth) / 2;
-            const y = (height - displayHeight) / 2;
-
-            // Add image to drawing
-            drawing.addImage(imageUri, x, y, displayWidth, displayHeight);
-            setShowGallery(false);
-
-            // Clear animation values
-            translateX.setValue(0);
-            translateY.setValue(0);
-            scale.setValue(1);
-            rotate.setValue(0);
-            lastOffset.current = { x: 0, y: 0, scale: 1, rotation: 0 };
           },
           (error) => {
             console.error('Error getting image size:', error);
-            Alert.alert('Error', 'Failed to process the selected image.');
+            Alert.alert('Error', 'Failed to process the selected image dimensions.');
           }
         );
-      } else {
-        Alert.alert('Error', 'Unable to access the selected image.');
+      } catch (getImageSizeErr) {
+        console.error('Error with Image.getSize call:', getImageSizeErr);
+        Alert.alert('Error', 'Failed to load the selected image.');
       }
     } catch (err) {
       console.error('Error selecting image:', err);
       Alert.alert('Error', 'Failed to add the selected image to your drawing.');
     }
+  };
+
+  // When user clicks on gallery icon, load images
+  const handleGalleryButtonClick = () => {
+    setActiveTool('gallery');
+    setShowDrawTools(false);
+
+    loadGalleryImages();
   };
 
   // Add a new color to the palette
@@ -409,7 +581,6 @@ const JournalDrawScreen = () => {
 
         // Convert RGB to hex
         const hex = RGBtoHex(rgb.r, rgb.g, rgb.b);
-
         setPickerColor(hex);
         setSelectedColor(hex);
       }
@@ -418,7 +589,6 @@ const JournalDrawScreen = () => {
     // Generate color wheel segments
     const segments = [];
     const segmentCount = 36; // More segments for smoother gradient
-
     for (let i = 0; i < segmentCount; i++) {
       const startAngle = (i / segmentCount) * 2 * Math.PI;
       const endAngle = ((i + 1) / segmentCount) * 2 * Math.PI;
@@ -482,6 +652,39 @@ const JournalDrawScreen = () => {
     );
   };
 
+  // Delete an image from the canvas - modified to be used with long press
+  const handleDeleteImage = (imageId: string) => {
+    if (!imageId) return; // Safety check for empty IDs
+
+    Alert.alert('Delete Image', 'Are you sure you want to remove this image?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          drawing.removeImage(imageId);
+
+          // Also remove from locally added images if it's there
+          setLocallyAddedImages((prev) => prev.filter((img) => img.id !== imageId));
+        },
+      },
+    ]);
+  };
+
+  // Add a handler for long-press on text boxes
+  const handleLongPressTextBox = (id: number) => {
+    Alert.alert('Delete Text Box', 'Are you sure you want to remove this text box?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          removeTextBox(id);
+        },
+      },
+    ]);
+  };
+
   // Sidebar styled to fill vertical space and center its children
   const renderSidebar = () => (
     <View style={styles.sidebar}>
@@ -493,13 +696,7 @@ const JournalDrawScreen = () => {
         }}>
         <Ionicons name="brush" size={24} color="#2F5639" />
       </TouchableOpacity>
-      <TouchableOpacity
-        style={styles.toolButton}
-        onPress={() => {
-          setActiveTool('gallery');
-          setShowDrawTools(false);
-          loadGalleryImages();
-        }}>
+      <TouchableOpacity style={styles.toolButton} onPress={handleGalleryButtonClick}>
         <Ionicons name="images" size={24} color="#2F5639" />
       </TouchableOpacity>
       <TouchableOpacity
@@ -521,17 +718,17 @@ const JournalDrawScreen = () => {
     </View>
   );
 
+  // Draw tools popup
   const renderDrawToolsPopup = () => {
     if (activeTool !== 'draw' || !showDrawTools) return null;
     return (
       <View style={styles.popup}>
-        {/* Modes */}
         <View style={styles.row}>
           {['pen', 'highlighter', 'eraser'].map((m) => (
             <TouchableOpacity
               key={m}
               style={[styles.modeButton, drawing.drawMode === m && styles.activeMode]}
-              onPress={() => changeDrawMode(m)}>
+              onPress={() => drawing.setDrawMode(m)}>
               {m === 'pen' && <Ionicons name="pencil" size={20} color="#2F5639" />}
               {m === 'highlighter' && <Ionicons name="brush" size={20} color="#2F5639" />}
               {m === 'eraser' && <Eraser width={20} height={20} fill="#2F5639" />}
@@ -539,7 +736,6 @@ const JournalDrawScreen = () => {
           ))}
         </View>
 
-        {/* Colors */}
         <View style={[styles.row, { flexWrap: 'wrap' }]}>
           {colors.map((c) => (
             <TouchableOpacity
@@ -559,7 +755,6 @@ const JournalDrawScreen = () => {
           </TouchableOpacity>
         </View>
 
-        {/* Widths + undo */}
         <View style={[styles.row, styles.justifyBetween]}>
           <View style={styles.row}>
             {widths.map((w) => (
@@ -581,52 +776,135 @@ const JournalDrawScreen = () => {
     );
   };
 
+  // Gallery popup
   const renderGalleryPopup = () => {
     if (!showGallery) return null;
 
     return (
-      <View style={styles.galleryPopup}>
-        {/* Arrow pointing to the gallery button */}
-        <View style={styles.galleryArrow}>
-          <View style={styles.galleryArrowInner} />
-        </View>
-
-        {/* Main camera roll container */}
-        <View style={styles.galleryContainer}>
-          {/* Header */}
+      <View style={styles.galleryOverlay}>
+        <View style={styles.galleryPopup}>
           <View style={styles.galleryHeader}>
             <Text style={styles.galleryTitle}>Camera Roll</Text>
             <TouchableOpacity
               style={styles.galleryCloseButton}
               onPress={() => setShowGallery(false)}>
-              <Ionicons name="close" size={20} color="#D9E7D0" />
+              <Ionicons name="close" size={24} color="#C5E1A5" />
             </TouchableOpacity>
           </View>
 
-          {/* Grid of images */}
+          <View style={styles.galleryDivider} />
+
           <View style={styles.galleryGrid}>
             <FlatList
-              data={galleryImages}
+              contentContainerStyle={styles.galleryFlatListContent}
+              data={[
+                { id: 'add_more', isAddButton: true, uri: '' } as CustomGalleryItem,
+                ...galleryImages,
+              ]}
               numColumns={3}
-              keyExtractor={(item) => item.id}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.galleryImageContainer}
-                  onPress={() => handleSelectImage(item)}>
-                  {item.uri ? (
-                    <Image
-                      source={{ uri: item.uri }}
-                      style={styles.galleryImage}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View style={styles.galleryImagePlaceholder} />
-                  )}
-                </TouchableOpacity>
-              )}
+              keyExtractor={(item) => item.id || 'empty'}
+              renderItem={({ item }) => {
+                if (item.isAddButton) {
+                  return (
+                    <TouchableOpacity
+                      style={styles.galleryAddMoreButton}
+                      onPress={async () => {
+                        try {
+                          const result = await ImagePicker.launchImageLibraryAsync({
+                            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+                            allowsEditing: false,
+                            quality: 1,
+                            allowsMultipleSelection: true, // Enable multiple selection
+                            selectionLimit: 10, // Limit to 10 images at once for performance
+                          });
+
+                          if (!result.canceled && result.assets && result.assets.length > 0) {
+                            // Filter out duplicates while processing
+                            const newAssets: MediaLibrary.Asset[] = [];
+                            const duplicates = [];
+
+                            // Get existing gallery URIs for duplicate detection
+                            const existingGalleryUris = new Set();
+                            galleryImages.forEach((img) => {
+                              if (img.uri) existingGalleryUris.add(img.uri);
+                              if (img.localUri) existingGalleryUris.add(img.localUri);
+                            });
+
+                            // Process each selected asset
+                            for (const selectedAsset of result.assets) {
+                              const uri = selectedAsset.uri;
+
+                              // Check if this image already exists in the gallery
+                              if (existingGalleryUris.has(uri)) {
+                                duplicates.push(uri);
+                                continue; // Skip this duplicate
+                              }
+
+                              // Create a new gallery image object with all required properties
+                              const newGalleryImage: MediaLibrary.Asset = {
+                                id: `local_${Date.now()}_${newAssets.length}`, // Ensure unique ID
+                                uri: uri,
+                                localUri: uri,
+                                width: selectedAsset.width || 800,
+                                height: selectedAsset.height || 600,
+                                creationTime: Date.now(),
+                                modificationTime: Date.now(),
+                                duration: 0,
+                                filename: selectedAsset.fileName || `image_${Date.now()}.jpg`,
+                                mediaType: 'photo',
+                              };
+
+                              newAssets.push(newGalleryImage);
+                              existingGalleryUris.add(uri); // Add to set to prevent duplicates even among new selections
+                            }
+
+                            // Only proceed if we have non-duplicate images
+                            if (newAssets.length > 0) {
+                              // Also add these to locally added images for tracking
+                              setLocallyAddedImages((prev) => [...newAssets, ...prev]);
+
+                              // Update gallery images with functional update, appending at the BEGINNING for visibility
+                              setGalleryImages((prevImages) => [...newAssets, ...prevImages]);
+                            }
+
+                            // Inform user about duplicates if any were found
+                            if (duplicates.length > 0) {
+                              Alert.alert(
+                                'Duplicate Images',
+                                `${duplicates.length} image(s) were already in your gallery and were skipped.`,
+                                [{ text: 'OK' }]
+                              );
+                            }
+                          }
+                        } catch (err) {
+                          console.error('Error picking image:', err);
+                          Alert.alert('Error', 'Failed to select an image from your gallery.');
+                        }
+                      }}>
+                      <Ionicons name="add" size={40} color="#2F5639" />
+                    </TouchableOpacity>
+                  );
+                }
+
+                const imageUri = getUsableImageUri(item);
+                return (
+                  <TouchableOpacity
+                    style={styles.galleryImageContainer}
+                    onPress={() => handleSelectImage(item)}>
+                    {imageUri ? (
+                      <Image
+                        source={{ uri: imageUri }}
+                        style={styles.galleryImage}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <View style={styles.galleryImagePlaceholder} />
+                    )}
+                  </TouchableOpacity>
+                );
+              }}
               ListEmptyComponent={
                 <View style={styles.galleryEmptyContainer}>
-                  {/* Grid of empty boxes (3x4)*/}
                   <View style={styles.galleryEmptyGrid}>
                     {Array(12)
                       .fill(0)
@@ -648,12 +926,14 @@ const JournalDrawScreen = () => {
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle="dark-content" />
 
-        {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={handleBack} style={styles.backButton}>
             <Ionicons name="chevron-back" size={28} color="#2F5639" />
           </TouchableOpacity>
         </View>
+
+        {/* Gallery image selection popup */}
+        {renderGalleryPopup()}
 
         <TouchableWithoutFeedback
           onPress={() => {
@@ -664,14 +944,11 @@ const JournalDrawScreen = () => {
           onLongPress={(e) => {
             if (activeTool === 'text') {
               const { locationX, locationY } = e.nativeEvent;
-              addTextBox('Edit text', locationX, locationY);
+              addTextBox('', locationX, locationY);
             }
           }}
-          delayLongPress={100} // delay for long press to avoid accidental text box creation
-        >
-          {/* Drawing canvas with nested gesture handlers */}
+          delayLongPress={100}>
           <View style={styles.canvas}>
-            {/* SVG for paths */}
             <Svg
               width="100%"
               height="100%"
@@ -702,134 +979,155 @@ const JournalDrawScreen = () => {
                 )}
               </G>
             </Svg>
-
-            {/* Images with gesture handling */}
-            {drawing.images.map((img) => (
+            {drawing.images.map((image) => (
               <View
-                key={img.id}
-                style={[
-                  styles.imageContainer,
-                  {
-                    position: 'absolute',
-                    top: img.y,
-                    left: img.x,
-                    width: img.width,
-                    height: img.height,
-                    zIndex: img.zIndex,
-                    borderWidth: drawing.selectedImageId === img.id ? 2 : 0,
-                    borderColor: '#2F5639',
-                    borderStyle: 'dashed',
-                  },
-                ]}>
-                {drawing.selectedImageId === img.id ? (
-                  <RotationGestureHandler
-                    ref={rotationRef}
-                    onGestureEvent={onRotateGestureEvent}
-                    onHandlerStateChange={(event) => onGestureStateChange(event, 'rotate')}>
-                    <Animated.View style={{ flex: 1 }}>
-                      <PinchGestureHandler
-                        ref={pinchRef}
-                        onGestureEvent={onPinchGestureEvent}
-                        onHandlerStateChange={(event) => onGestureStateChange(event, 'pinch')}>
+                key={image.id}
+                style={{
+                  position: 'absolute',
+                  left: image.x,
+                  top: image.y,
+                  width: image.width,
+                  height: image.height,
+                  borderWidth: drawing.selectedImageId === image.id ? 2 : 0,
+                  borderColor: '#4CAF50',
+                  borderRadius: 4,
+                }}>
+                <TouchableWithoutFeedback
+                  onLongPress={() => handleDeleteImage(image.id)}
+                  delayLongPress={300}>
+                  <View style={{ width: '100%', height: '100%' }}>
+                    {drawing.selectedImageId === image.id ? (
+                      <RotationGestureHandler
+                        onGestureEvent={onRotateGestureEvent}
+                        onHandlerStateChange={(event) => onGestureStateChange(event, 'rotate')}
+                        ref={rotationRef}>
                         <Animated.View style={{ flex: 1 }}>
-                          <PanGestureHandler
-                            ref={panRef}
-                            onGestureEvent={onPanGestureEvent}
-                            onHandlerStateChange={(event) => onGestureStateChange(event, 'pan')}>
-                            <Animated.View
-                              style={{
-                                flex: 1,
-                                transform: [
-                                  { translateX },
-                                  { translateY },
-                                  {
-                                    rotate: rotate.interpolate({
-                                      inputRange: [-Math.PI, Math.PI],
-                                      outputRange: [`${-Math.PI}rad`, `${Math.PI}rad`],
-                                    }),
-                                  },
-                                  { scale },
-                                ],
-                              }}>
-                              <Image
-                                source={{ uri: img.uri }}
-                                style={{
-                                  width: '100%',
-                                  height: '100%',
-                                  transform: [
-                                    { rotate: `${img.rotation}rad` },
-                                    { scale: img.scale },
-                                  ],
-                                }}
-                                resizeMode="contain"
-                              />
+                          <PinchGestureHandler
+                            onGestureEvent={onPinchGestureEvent}
+                            onHandlerStateChange={(event) => onGestureStateChange(event, 'pinch')}
+                            ref={pinchRef}>
+                            <Animated.View style={{ flex: 1 }}>
+                              <PanGestureHandler
+                                onGestureEvent={onPanGestureEvent}
+                                onHandlerStateChange={(event) => onGestureStateChange(event, 'pan')}
+                                ref={panRef}>
+                                <Animated.View
+                                  style={{
+                                    flex: 1,
+                                    transform: [
+                                      { translateX },
+                                      { translateY },
+                                      {
+                                        rotate: rotate.interpolate({
+                                          inputRange: [-Math.PI, Math.PI],
+                                          outputRange: [`${-Math.PI}rad`, `${Math.PI}rad`],
+                                        }),
+                                      },
+                                      { scale },
+                                    ],
+                                  }}>
+                                  <Image
+                                    source={{ uri: image.uri }}
+                                    style={{
+                                      width: '100%',
+                                      height: '100%',
+                                      transform: [
+                                        { rotate: `${image.rotation || 0}rad` },
+                                        { scale: image.scale || 1 },
+                                      ],
+                                    }}
+                                    resizeMode="contain"
+                                  />
+                                </Animated.View>
+                              </PanGestureHandler>
                             </Animated.View>
-                          </PanGestureHandler>
+                          </PinchGestureHandler>
                         </Animated.View>
-                      </PinchGestureHandler>
-                    </Animated.View>
-                  </RotationGestureHandler>
-                ) : (
-                  <TouchableOpacity
-                    style={{ width: '100%', height: '100%' }}
-                    onPress={() => drawing.selectImage(img.id)}>
-                    <Image
-                      source={{ uri: img.uri }}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        transform: [{ rotate: `${img.rotation}rad` }, { scale: img.scale }],
-                      }}
-                      resizeMode="contain"
-                    />
-                  </TouchableOpacity>
-                )}
+                      </RotationGestureHandler>
+                    ) : (
+                      <TouchableOpacity
+                        style={{ width: '100%', height: '100%' }}
+                        onPress={() => drawing.selectImage(image.id)}
+                        onLongPress={() => handleDeleteImage(image.id)}
+                        delayLongPress={500}>
+                        <Image
+                          source={{ uri: image.uri }}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            transform: [
+                              { scale: image.scale || 1 },
+                              { rotate: `${image.rotation || 0}rad` },
+                            ],
+                          }}
+                          resizeMode="contain"
+                        />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </TouchableWithoutFeedback>
               </View>
             ))}
-
-            {/* Overlay Draggable TextBoxes (absolute layer above canvas) */}
-            {textBoxes.map((box: TextBox) => (
+            {/* Render text boxes */}
+            {textBoxes.map((box) => (
               <Draggable
                 key={box.id}
                 x={box.x}
                 y={box.y}
+                minX={0}
+                minY={0}
+                shouldReverse={false}
                 onDrag={(_e, gestureState) => {
                   handleDrag(box.id, gestureState.dx + box.x, gestureState.dy + box.y);
                 }}
                 disabled={activeTool === 'draw'}
                 onRelease={() => {}}
+                onPressOut={() => {}}
                 renderColor="transparent"
                 renderSize={100} // prevent default circle
-                shouldReverse={false}>
-                {box.editing ? (
-                  <TextInput
-                    style={{
-                      fontSize: 16,
-                      borderWidth: 1,
-                      padding: 10,
-                      borderStyle: 'dashed'
-                    }}
-                    value={box.text}
-                    multiline
-                    onChangeText={(newText) => updateText(box.id, newText)}
-                    submitBehavior='newline'
-                    onBlur={() => toggleEdit(box.id)}
-                    autoFocus
-                    scrollEnabled={false}
-                  />
-                ) : (
-                  <Text 
-                    style={{ 
-                      fontSize: 16,
-                      borderWidth: 1,
-                      padding: 10,
-                      borderColor: 'transparent'
-                    }} 
+              >
+                <View
+                  style={{
+                    minWidth: 100,
+                    minHeight: 40,
+                    padding: 8,
+                    backgroundColor: box.editing ? 'rgba(255, 255, 255, 0.9)' : 'transparent',
+                    borderWidth: box.editing ? 1 : 0,
+                    borderColor: '#ccc',
+                    borderRadius: 4,
+                  }}>
+                  <TouchableOpacity
                     onPress={() => toggleEdit(box.id)}
-                  >
-                    {box.text}
-                  </Text>
-                )}
+                    onLongPress={() => handleLongPressTextBox(box.id)}
+                    delayLongPress={500}
+                    activeOpacity={1}>
+                    {box.editing ? (
+                      <TextInput
+                        style={{
+                          fontSize: 18,
+                          color: '#000',
+                          padding: 0,
+                          margin: 0,
+                        }}
+                        value={box.text}
+                        onChangeText={(text) => updateText(box.id, text)}
+                        multiline
+                        autoFocus
+                        onBlur={() => toggleEdit(box.id)}
+                        placeholder="Type here..."
+                        placeholderTextColor="#999"
+                      />
+                    ) : (
+                      <Text
+                        style={{
+                          fontSize: 18,
+                          color: '#000',
+                        }}>
+                        {box.text}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
               </Draggable>
             ))}
           </View>
@@ -838,7 +1136,6 @@ const JournalDrawScreen = () => {
         {/* Sidebar with tools */}
         {renderSidebar()}
         {renderDrawToolsPopup()}
-        {renderGalleryPopup()}
 
         {/* Color picker modal */}
         <Modal
@@ -1068,65 +1365,83 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: 'bold',
   },
-  galleryPopup: {
+  galleryOverlay: {
     position: 'absolute',
-    right: 20,
-    top: 20,
-    zIndex: 10,
-  },
-  galleryArrow: {
-    position: 'absolute',
+    top: 0,
+    left: 0,
     right: 0,
-    top: 24,
-    width: 4,
-    height: 8,
-    overflow: 'hidden',
-  },
-  galleryArrowInner: {
-    position: 'absolute',
-    width: 6,
-    height: 6,
-    backgroundColor: '#D9E7D0',
-    transform: [{ rotate: '45deg' }],
-    right: -3,
-  },
-  galleryContainer: {
-    width: 80,
-    backgroundColor: '#D9E7D0',
-    borderRadius: 3,
-    overflow: 'hidden',
-  },
-  galleryHeader: {
-    paddingHorizontal: 4,
-    paddingVertical: 3,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#2F5639',
-  },
-  galleryTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#2F5639',
-  },
-  galleryCloseButton: {
-    backgroundColor: '#2F5639',
-    borderRadius: 8,
-    width: 24,
-    height: 24,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    zIndex: 100,
     justifyContent: 'center',
     alignItems: 'center',
   },
+  galleryPopup: {
+    width: '85%',
+    maxHeight: '80%',
+    backgroundColor: '#C5E1A5', // Light green background
+    borderRadius: 25,
+    overflow: 'hidden',
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+  },
+  galleryHeader: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  galleryDivider: {
+    height: 1,
+    backgroundColor: '#000',
+    opacity: 0.2,
+    marginHorizontal: 12,
+  },
+  galleryTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#000',
+  },
+  galleryCloseButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#000',
+    justifyContent: 'center',
+    alignItems: 'center',
+    opacity: 1,
+  },
+  galleryContainer: {
+    flex: 1,
+  },
   galleryGrid: {
-    padding: 2,
+    padding: 12,
+  },
+  galleryFlatListContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  galleryAddMoreButton: {
+    margin: 4,
+    width: 90,
+    height: 90,
+    backgroundColor: '#fff',
+    borderRadius: 15,
+    overflow: 'hidden',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   galleryImageContainer: {
-    margin: 1,
-    width: 80,
-    height: 80,
+    margin: 4,
+    width: 90,
+    height: 90,
     backgroundColor: '#fff',
-    borderRadius: 8,
+    borderRadius: 15,
     overflow: 'hidden',
   },
   galleryImage: {
@@ -1136,10 +1451,12 @@ const styles = StyleSheet.create({
   galleryImagePlaceholder: {
     width: '100%',
     height: '100%',
-    backgroundColor: '#fff',
+    backgroundColor: '#f0f0f0',
   },
   galleryEmptyContainer: {
-    paddingVertical: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20,
   },
   galleryEmptyGrid: {
     flexDirection: 'row',
@@ -1147,18 +1464,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   galleryEmptyBox: {
-    width: 80,
-    height: 80,
-    margin: 1,
+    width: 90,
+    height: 90,
+    margin: 4,
     backgroundColor: '#fff',
-    borderRadius: 8,
-  },
-  imageContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    width: 100,
-    height: 100,
-    zIndex: 1,
+    borderRadius: 15,
   },
 });
