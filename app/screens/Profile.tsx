@@ -1,30 +1,27 @@
 import { useRouter } from 'expo-router';
-import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, Image, StyleSheet, SafeAreaView } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import { Ionicons } from '@expo/vector-icons';
-
 
 export default function ProfileScreen() {
   const router = useRouter();
 
   return (
-    <View className="flex-1 items-center justify-center bg-[#F9E9D7] p-4">
-      {/* Back Button */}
-      <TouchableOpacity
-        onPress={() => router.back()}
-        className="h-10 w-10 items-center justify-center">
-        <Ionicons name="chevron-back" size={28} color="#2F5639" />
-      </TouchableOpacity>
+    <SafeAreaView style={styles.container}>
+      <View className="relative" style={{ padding: 16 }}>
+        {/* Back Button */}
+        <TouchableOpacity onPress={() => router.back()} style={{ position: 'absolute', left: 16 }}>
+          <Ionicons name="chevron-back" size={32} color="#2F5639" />
+        </TouchableOpacity>
+      </View>
 
       {/* Profile Header */}
-      <Text
-        className="mb-6 text-center text-2xl font-bold text-[#000]"
-        style={{ fontFamily: 'Fredoka' }}>
+      <Text style={styles.header} className="text-center text-2xl font-bold text-[#2F5639]">
         Profile
       </Text>
 
       {/* Profile Icon with Flower Image */}
-      <View className="mb-8 items-center">
+      <View style={styles.profileIcon} className="flex items-center justify-center mb-6">
         <View className="relative h-28 w-28 items-center justify-center rounded-full bg-gray-200">
           <Image
             source={require('assets/rose-bud.png')} // Replace with your flower+user icon
@@ -33,6 +30,10 @@ export default function ProfileScreen() {
           />
         </View>
       </View>
+
+      <Text style={styles.settingsText} className="mb-4 text-center text-lg font-semibold text-[#2F5639]">
+        Settings
+      </Text>
 
       {/* My Account Section */}
       <Text className="mb-2 text-lg font-semibold text-[#000]" style={{ fontFamily: 'Fredoka' }}>
@@ -70,6 +71,31 @@ export default function ProfileScreen() {
           valueField=""
         />
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFCED',
+    padding: 16,
+  },
+  header: {
+    fontFamily: 'Fredoka',
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#2F5639',
+    marginBottom: 16,
+  },
+  profileIcon: {
+    marginBottom: 16,
+  },
+  settingsText: {
+    fontFamily: 'Fredoka',
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#2F5639',
+    marginBottom: 8,
+  }
+});
