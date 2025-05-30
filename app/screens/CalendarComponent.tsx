@@ -10,6 +10,7 @@ import usePathStore from './PathStore';
 import CalendarButton from 'components/iconButtons/CalendarButton';
 import ProfileButton from 'components/iconButtons/ProfileButton';
 import GardenButton from 'components/iconButtons/GardenButton';
+import Petal from 'assets/rose-petal.svg';
 
 const CalendarComponent = () => {
   const router = useRouter();
@@ -144,8 +145,7 @@ const CalendarComponent = () => {
                   borderRadius: 30,
                 }}>
                 {showPetal && (
-                  <Image
-                    source={require('assets/calendar-petal.png')}
+                  <Petal
                     style={{
                       position: 'absolute',
                       width: 11,

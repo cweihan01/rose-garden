@@ -7,35 +7,53 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 
-type AnimatedEntranceViewProps = ViewProps & {
-  delay?: number; // ms to wait before animating
+export type AnimatedEntranceViewProps = ViewProps & {
+  entranceDelay?: number;
   duration?: number;
   enterFrom?: 'left' | 'right' | 'up' | 'down';
   className?: string;
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
+  show?: boolean;
 };
 
 const AnimatedEntranceView: React.FC<AnimatedEntranceViewProps> = ({
-  delay = 0,
+  entranceDelay = 0,
   duration = 600,
   enterFrom = 'left',
   className = '',
   style,
   children,
+  show = true,
   ...props
 }) => {
   const opacity = useSharedValue(0);
   const translate = useSharedValue(-12);
 
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      opacity.value = withTiming(1, { duration, easing: Easing.inOut(Easing.cubic) });
-      translate.value = withTiming(0, { duration, easing: Easing.inOut(Easing.cubic) });
-    }, delay);
-
-    return () => clearTimeout(timeout);
-  }, [delay, duration, opacity, translate]);
+    if (show) {
+      const timeout = setTimeout(() => {
+        opacity.value = withTiming(1, {
+          duration,
+          easing: Easing.inOut(Easing.cubic),
+        });
+        translate.value = withTiming(0, {
+          duration,
+          easing: Easing.inOut(Easing.cubic),
+        });
+      }, entranceDelay);
+      return () => clearTimeout(timeout);
+    } else {
+      opacity.value = withTiming(0, {
+        duration,
+        easing: Easing.inOut(Easing.cubic),
+      });
+      translate.value = withTiming(-12, {
+        duration,
+        easing: Easing.inOut(Easing.cubic),
+      });
+    }
+  }, [show, entranceDelay, duration]);
 
   const animatedStyle = useAnimatedStyle(() => {
     let transform;
