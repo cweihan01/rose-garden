@@ -46,7 +46,13 @@ export const Seed = ({ x, y, status }: SeedProps) => {
         : withTiming('rgba(251, 249, 236, 0)', { duration: 300 }),
     [status]
   );
-  const circleXY = useRef({ x: x.value, y: y.value });
+
+  // grab initial position of seed and keep the circle there always
+  const circleXY = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    circleXY.current.x = x.value;
+    circleXY.current.y = y.value;
+  }, []);
 
   // combine translate and wiggle
   const maxAngle = useDerivedValue(() => (status.value === 'init' ? 30 : 10), [status]);

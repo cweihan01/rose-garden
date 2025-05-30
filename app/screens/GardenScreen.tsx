@@ -6,7 +6,7 @@ import { TextBanner } from 'components/TextBanner';
 import ZoomPanCanvas from 'components/ZoomPanCanvas';
 import CalendarButton from 'components/iconButtons/CalendarButton';
 import ProfileButton from 'components/iconButtons/ProfileButton';
-import { getPlants, getUser, PlantRow, UserInfo } from 'db/api';
+import { getPlants, getUser, PlantRow, updateFlowerStatus, UserInfo } from 'db/api';
 import { router, Stack } from 'expo-router';
 import { useState, useEffect } from 'react';
 import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
@@ -121,7 +121,10 @@ const GardenScreen = () => {
   // plant seed (add to flowers, remove from seeds, update props)
   // need to reset stuff in case of more seeds!
   const handlePlantSeed = (seed: PlantRow) => {
-    // TODO: UPDATE DB AS WELL
+    // update db
+    updateFlowerStatus(seed.id, 'bud');
+
+    // update local state
     if (seeds.length === 0) return;
     seed.status = 'bud';
     seed.x = seedX.value;
