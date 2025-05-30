@@ -150,12 +150,10 @@ const JournalDrawScreen = () => {
     const checkFreeforms = async () => {
       const freeforms = await getFreeforms();
       freeforms.forEach((f) => {
-        if (f.data) {
-          const parsed = JSON.parse(f.data);
-          console.log(`Freeform ID: ${f.id}`);
-          console.log('Paths:', parsed.paths.length);
-          console.log('Images:', parsed.images.length);
-        }
+        const parsed = JSON.parse(f.data);
+        console.log(`Freeform ID: ${f.id}`);
+        console.log('Paths:', parsed.paths.length);
+        console.log('Images:', parsed.images.length);
       });
     };
     checkFreeforms();
