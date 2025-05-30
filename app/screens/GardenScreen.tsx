@@ -7,10 +7,9 @@ import ZoomPanCanvas from 'components/ZoomPanCanvas';
 import CalendarButton from 'components/iconButtons/CalendarButton';
 import ProfileButton from 'components/iconButtons/ProfileButton';
 import { getPlants, getUser, PlantRow, UserInfo } from 'db/api';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState, useEffect } from 'react';
-import { useWindowDimensions, View } from 'react-native';
-import { Pressable } from 'react-native-gesture-handler';
+import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useSharedValue, runOnJS, useAnimatedReaction } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -153,25 +152,30 @@ const GardenScreen = () => {
         {/* for all non-canvas ui elements */}
         <View
           className="pointer-events-box-none relative z-10 flex size-full"
-          style={{ marginTop: insets.top }}>
+          style={{ marginTop: insets.top, marginBottom: insets.bottom }}>
           <GreetingBanner show={!hasSeeds} />
           <SeedBanner show={hasSeeds} />
           {hasSeeds && seedStatusState === 'moving' && (
-            <View className="absolute bottom-32 left-1/2 z-10 translate-x-[-50%]">
-              <Pressable
-                style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1.0 }]}
-                hitSlop={16}
-                onPress={() => {
-                  handlePlantSeed(seeds[0]);
-                }}>
-                <Ionicons
-                  name="checkmark-outline"
-                  className="rounded-full border-2 border-textDark bg-background p-4 opacity-90"
-                  size={32}
-                  color="rgb( 74,  74,  74)"
-                />
-              </Pressable>
-            </View>
+            <TouchableOpacity
+              className="border-darkBrown absolute bottom-32 left-1/2 z-10 translate-x-[-50%] rounded-full border-2 bg-background p-4 opacity-90"
+              hitSlop={16}
+              onPress={() => {
+                handlePlantSeed(seeds[0]);
+              }}>
+              <Ionicons name="checkmark-outline" size={32} color="rgb(71, 23, 24)" />
+            </TouchableOpacity>
+          )}
+          {!hasSeeds && (
+            <TouchableOpacity
+              // right-4 matches indentation of navbar buttons
+              // right-6 matches indentation of GreetingBanner and looks better imo
+              className="border-darkBrown absolute bottom-32 right-6 z-10 rounded-full border-2 bg-background p-4 opacity-90"
+              hitSlop={16}
+              onPress={() => {
+                router.push('/screens/RoseBudThorn');
+              }}>
+              <Ionicons name="add-outline" size={32} color="rgb(71, 23, 24)" />
+            </TouchableOpacity>
           )}
         </View>
         <ZoomPanCanvas disabled={hasSeeds}>

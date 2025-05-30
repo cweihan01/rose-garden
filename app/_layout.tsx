@@ -50,10 +50,7 @@ export default function App() {
           title: '',
           headerTransparent: true,
           headerLeft: route.name === 'index' ? () => null : () => <BackButton />,
-          headerRight:
-            route.name === 'screens/GardenScreen'
-              ? () => <CalendarButton />
-              : () => <FakeCalendarButton />,
+          headerRight: () => <FakeCalendarButton />,
         })}
       />
     </GestureHandlerRootView>
