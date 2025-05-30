@@ -1,27 +1,26 @@
 import 'global.css'; // ← make sure this path matches where you created it
-import { userTable } from 'db/schema';
+import BackButton from 'components/iconButtons/BackButton';
+import CalendarButton from 'components/iconButtons/CalendarButton';
+import FakeCalendarButton from 'components/iconButtons/FakeCalendarButton';
+import db from 'db/api';
+import runSeed from 'db/seed';
 import migrations from 'drizzle/migrations';
-import { drizzle } from 'drizzle-orm/expo-sqlite';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import { Stack } from 'expo-router';
 import * as Font from 'expo-font';
-import * as SQLite from 'expo-sqlite';
+import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import runSeed from 'db/seed';
-import db from 'db/api';
 
 export default function App() {
   const { success, error } = useMigrations(db, migrations);
-  const [showNavigator, setShowNavigator] = useState(true);
 
   // Font loading state
   const [fontsLoaded, setFontsLoaded] = useState(false);
 
   useEffect(() => {
     Font.loadAsync({
-      Fredoka: require('../assets/Fredoka/static/Fredoka-Regular.ttf'), // Adjust path if needed
+      Fredoka: require('../assets/Fredoka/Fredoka-VariableFont_wdth,wght.ttf'),
     }).then(() => setFontsLoaded(true));
   }, []);
 
@@ -47,9 +46,15 @@ export default function App() {
   return (
     <GestureHandlerRootView>
       <Stack
-        screenOptions={{
-          headerShown: false,
-        }}
+        screenOptions={({ route }) => ({
+          title: '',
+          headerTransparent: true,
+          headerLeft: route.name === 'index' ? () => null : () => <BackButton />,
+          headerRight:
+            route.name === 'screens/GardenScreen'
+              ? () => <CalendarButton />
+              : () => <FakeCalendarButton />,
+        })}
       />
     </GestureHandlerRootView>
   );

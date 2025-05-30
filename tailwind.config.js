@@ -15,6 +15,7 @@ module.exports = {
         accent: 'rgb(222, 111, 109)',
         textDark: 'rgb( 74,  74,  74)',
         textLight: 'rgb(255, 250, 250)',
+        darkBrown: 'rgb(71, 23, 24)',
       },
     },
   },
