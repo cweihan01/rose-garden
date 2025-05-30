@@ -146,7 +146,7 @@ export const Seed = ({ x, y, status, seed }: SeedProps) => {
     <>
       {seedStatusState === 'init' && (
         <Circle cx={x} cy={y} r={circleRadius} color="rgba(251, 249, 236, 0.9)">
-          <Paint color="rgb( 74,  74,  74)" style="stroke" strokeWidth={4} />
+          <Paint color="rgb(71, 23, 24)" style="stroke" strokeWidth={4} />
         </Circle>
       )}
       <Group transform={transform}>

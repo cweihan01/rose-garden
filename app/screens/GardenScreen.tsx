@@ -2,11 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image, Group, useImage } from '@shopify/react-native-skia';
 import AnimatedEntranceView from 'components/AnimatedEntranceView';
 import { Flower, Grid, Seed } from 'components/GardenComponents';
+import CalendarButton from 'components/iconButtons/CalendarButton';
+import ProfileButton from 'components/iconButtons/ProfileButton';
 import { TextBanner } from 'components/TextBanner';
 import ZoomPanCanvas from 'components/ZoomPanCanvas';
 import { getPlants, getUser, PlantRow, UserInfo } from 'db/api';
-import { useState, useEffect } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { router, Stack, useNavigation } from 'expo-router';
+import { useState, useEffect, useLayoutEffect } from 'react';
+import { Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { Pressable } from 'react-native-gesture-handler';
 import { useSharedValue, runOnJS, useAnimatedReaction } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,7 +38,7 @@ const GreetingBanner = () => {
     });
   }, []);
   return (
-    <View className="absolute left-6 top-6 z-10 flex flex-col gap-1" pointerEvents="none">
+    <View className="absolute left-6 top-16 z-10 flex flex-col gap-1" pointerEvents="none">
       <AnimatedEntranceView delay={300}>
         <TextBanner variant="lg">
           Good {getTimeOfDay()}, {user?.name}
@@ -52,7 +55,7 @@ const GreetingBanner = () => {
 
 const SeedBanner = () => {
   return (
-    <View className="absolute top-6 w-full items-center justify-center" pointerEvents="none">
+    <View className="absolute top-16 w-full items-center justify-center" pointerEvents="none">
       <AnimatedEntranceView delay={300} enterFrom="down">
         <TextBanner variant="lg">Plant your seed!</TextBanner>
       </AnimatedEntranceView>
@@ -66,6 +69,16 @@ const GardenScreen = () => {
   const [flowers, setFlowers] = useState<PlantRow[]>([]);
   const [seeds, setSeeds] = useState<PlantRow[]>([]);
   const insets = useSafeAreaInsets();
+
+  // const navigation = useNavigation();
+
+  // useLayoutEffect(() => {
+  //   setTimeout(() => {
+  //     navigation.setOptions({
+  //       headerRight: () => <CalendarButton />,
+  //     });
+  //   }, 1000);
+  // }, [navigation]);
 
   // fetch plants from the database
   useEffect(() => {
@@ -99,7 +112,7 @@ const GardenScreen = () => {
   const bgOversize = 100;
 
   const initX = width / 2;
-  const initY = 224;
+  const initY = 264;
   // initial position of the seed
   const seedX = useSharedValue(initX);
   const seedY = useSharedValue(initY);
@@ -122,50 +135,62 @@ const GardenScreen = () => {
   };
 
   return (
-    <View className="pointer-events-box-none relative flex-1">
-      {/* animated div that follows the seed */}
-      {/* for all non-canvas ui elements */}
-      <View
-        className="pointer-events-box-none relative z-10 flex size-full"
-        style={{ marginTop: insets.top }}>
-        {!hasSeeds && <GreetingBanner />}
-        {hasSeeds && <SeedBanner />}
-        {hasSeeds && seedStatusState === 'moving' && (
-          <View className="absolute bottom-32 left-1/2 z-10 translate-x-[-50%]">
-            <Pressable
-              style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1.0 }]}
-              hitSlop={16}
-              onPress={() => {
-                handlePlantSeed(seeds[0]);
-              }}>
-              <Ionicons
-                name="checkmark-outline"
-                className="rounded-full border-2 border-textDark bg-background p-4 opacity-90"
-                size={32}
-                color="rgb( 74,  74,  74)"
-              />
-            </Pressable>
-          </View>
-        )}
+    <>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <View className="flex flex-row justify-end">
+              <ProfileButton />
+              <CalendarButton />
+            </View>
+          ),
+        }}
+      />
+      <View className="pointer-events-box-none relative flex-1">
+        {/* animated div that follows the seed */}
+        {/* for all non-canvas ui elements */}
+        <View
+          className="pointer-events-box-none relative z-10 flex size-full"
+          style={{ marginTop: insets.top }}>
+          {!hasSeeds && <GreetingBanner />}
+          {hasSeeds && <SeedBanner />}
+          {hasSeeds && seedStatusState === 'moving' && (
+            <View className="absolute bottom-32 left-1/2 z-10 translate-x-[-50%]">
+              <Pressable
+                style={({ pressed }) => [{ opacity: pressed ? 0.8 : 1.0 }]}
+                hitSlop={16}
+                onPress={() => {
+                  handlePlantSeed(seeds[0]);
+                }}>
+                <Ionicons
+                  name="checkmark-outline"
+                  className="rounded-full border-2 border-textDark bg-background p-4 opacity-90"
+                  size={32}
+                  color="rgb( 74,  74,  74)"
+                />
+              </Pressable>
+            </View>
+          )}
+        </View>
+        <ZoomPanCanvas disabled={hasSeeds}>
+          <Image
+            image={bg}
+            x={-bgOversize}
+            y={-bgOversize}
+            width={width + bgOversize * 2}
+            height={height + bgOversize * 2}
+            fit="cover"
+          />
+          {hasSeeds && <Grid visible={seedStatusState === 'moving'} />}
+          <Group>
+            {flowers.map((flower) => (
+              <Flower key={flower.id} flower={flower} />
+            ))}
+          </Group>
+          {hasSeeds && <Seed x={seedX} y={seedY} status={seedStatus} seed={seeds[0]} />}
+        </ZoomPanCanvas>
       </View>
-      <ZoomPanCanvas disabled={hasSeeds}>
-        <Image
-          image={bg}
-          x={-bgOversize}
-          y={-bgOversize}
-          width={width + bgOversize * 2}
-          height={height + bgOversize * 2}
-          fit="cover"
-        />
-        {hasSeeds && <Grid visible={seedStatusState === 'moving'} />}
-        <Group>
-          {flowers.map((flower) => (
-            <Flower key={flower.id} flower={flower} />
-          ))}
-        </Group>
-        {hasSeeds && <Seed x={seedX} y={seedY} status={seedStatus} seed={seeds[0]} />}
-      </ZoomPanCanvas>
-    </View>
+    </>
   );
 };
 

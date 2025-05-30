@@ -20,9 +20,9 @@ export const TextBanner: React.FC<TextBannerProps> = ({
 
   return (
     <View
-      className={`rounded-full border-2 border-textDark bg-background ${padding} opacity-90 ${className}`}
+      className={`border-darkBrown rounded-full border-2 bg-background ${padding} opacity-90 ${className}`}
       {...rest}>
-      <Text className={`text-dark font-fredoka ${textSize} font-medium ${textClassName}`}>
+      <Text className={`text-darkBrown font-fredoka ${textSize} font-semibold ${textClassName}`}>
         {children}
       </Text>
     </View>
