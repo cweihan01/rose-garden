@@ -1,13 +1,11 @@
+import ProfileIcon from 'assets/icons/profile-icon.svg';
+import Iris from 'assets/svg-flowers/iris.svg';
+import Lily from 'assets/svg-flowers/lily.svg';
+import LilyOfTheValley from 'assets/svg-flowers/lily_of_the_valley.svg';
+import Tulip from 'assets/svg-flowers/tulip.svg';
 import { getUser } from 'db/api';
 import { useEffect, useState } from 'react';
 import { View, Text, Image, SafeAreaView, TouchableOpacity } from 'react-native';
-
-import Iris from 'assets/svg-flowers/iris.svg';
-import Lily from 'assets/svg-flowers/lily.svg';
-import Tulip from 'assets/svg-flowers/tulip.svg';
-import LilyOfTheValley from 'assets/svg-flowers/lily_of_the_valley.svg';
-
-import ProfileIcon from 'assets/icons/profile-icon.svg';
 
 type User = {
   id: number;
