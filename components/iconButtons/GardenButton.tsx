@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity } from 'react-native';
 
 import RoseIcon from '../../assets/icons/rose-icon.svg';
 

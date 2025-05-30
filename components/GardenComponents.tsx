@@ -1,7 +1,5 @@
 import {
-  Image,
   Group,
-  useImage,
   Shadow,
   Oval,
   Blur,
@@ -15,7 +13,7 @@ import {
 import { SeedStatus } from 'app/screens/GardenScreen';
 import { FLOWER_SVGS } from 'assets/flowers/flowers';
 import { PlantRow } from 'db/api';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useWindowDimensions } from 'react-native';
 import {
   useSharedValue,
@@ -27,7 +25,6 @@ import {
   useAnimatedReaction,
   Easing,
   clamp,
-  runOnJS,
 } from 'react-native-reanimated';
 import { useGestureHandler, withTouchableHandler } from 'react-native-skia-gesture';
 
@@ -35,28 +32,21 @@ interface SeedProps {
   x: SharedValue<number>;
   y: SharedValue<number>;
   status: SharedValue<SeedStatus>;
-  seed: PlantRow;
 }
 
-export const Seed = ({ x, y, status, seed }: SeedProps) => {
-  // react state seed status for conditional rendering
-  const [seedStatusState, setSeedStatusState] = useState<SeedStatus>('init');
-  // syncing between shared value and react state
-  useAnimatedReaction(
-    () => {
-      return status.value;
-    },
-    (currentValue, previousValue) => {
-      if (currentValue !== previousValue) {
-        runOnJS(setSeedStatusState)(currentValue);
-      }
-    }
-  );
-
+export const Seed = ({ x, y, status }: SeedProps) => {
   // initial seed radius
   const initRadius = 20;
   const radius = useSharedValue(initRadius);
   const circleRadius = useDerivedValue(() => radius.value + 16);
+  const circleColor = useDerivedValue(
+    () =>
+      status.value === 'init'
+        ? withTiming('rgba(251, 249, 236, 0.9)', { duration: 300 })
+        : withTiming('rgba(251, 249, 236, 0)', { duration: 300 }),
+    [status]
+  );
+  const circleXY = useRef({ x: x.value, y: y.value });
 
   // combine translate and wiggle
   const maxAngle = useDerivedValue(() => (status.value === 'init' ? 30 : 10), [status]);
@@ -135,8 +125,8 @@ export const Seed = ({ x, y, status, seed }: SeedProps) => {
 
   const seedSize = useDerivedValue(() => radius.value * 2);
 
-  const seedImage = useImage(require('assets/flowers/seed.png'));
-  const TouchableImage = withTouchableHandler(Image);
+  const seedSvg = useSVG(require('assets/flowers/seed.svg.png'));
+  const TouchableSVG = withTouchableHandler(ImageSVG);
   const touchablePath = useDerivedValue(() => {
     // big hitslop to make the seed easier to drag
     return Skia.Path.Make().addCircle(x.value, y.value, radius.value + 72);
@@ -144,15 +134,13 @@ export const Seed = ({ x, y, status, seed }: SeedProps) => {
 
   return (
     <>
-      {seedStatusState === 'init' && (
-        <Circle cx={x} cy={y} r={circleRadius} color="rgba(251, 249, 236, 0.9)">
-          <Paint color="rgb(71, 23, 24)" style="stroke" strokeWidth={4} />
-        </Circle>
-      )}
+      <Circle cx={circleXY.current.x} cy={circleXY.current.y} r={circleRadius} color={circleColor}>
+        <Paint color="rgb(71, 23, 24)" style="stroke" strokeWidth={4} />
+      </Circle>
       <Group transform={transform}>
         <Shadow dx={0} dy={8} blur={8} color={shadowColor} />
-        <TouchableImage
-          image={seedImage}
+        <TouchableSVG
+          svg={seedSvg}
           width={seedSize}
           height={seedSize}
           touchablePath={touchablePath}
@@ -166,22 +154,17 @@ export const Seed = ({ x, y, status, seed }: SeedProps) => {
 export const Grid = ({ visible }: { visible: boolean }) => {
   const { width, height } = useWindowDimensions();
 
-  const GRID_SPACING = 40; // or whatever
+  const GRID_SPACING = width / 6; // or whatever
   const NUM_VLINES = Math.ceil(width / GRID_SPACING);
   const NUM_HLINES = Math.ceil(height / GRID_SPACING);
 
-  const opacity = useSharedValue(0);
-
-  useEffect(() => {
-    if (visible) {
-      opacity.value = withTiming(0.1, { duration: 300 });
-    } else {
-      opacity.value = withTiming(0, { duration: 300 });
-    }
-  }, [visible]);
+  const opacity = useDerivedValue(
+    () => (visible ? withTiming(0.1, { duration: 300 }) : withTiming(0, { duration: 300 })),
+    [visible]
+  );
 
   const rgba = useDerivedValue(() => {
-    return `rgba(0, 0, 0, ${opacity.value})`;
+    return `rgba(255, 255, 255, ${opacity.value})`;
   });
 
   return (
@@ -194,7 +177,7 @@ export const Grid = ({ visible }: { visible: boolean }) => {
             p1={{ x, y: 0 }}
             p2={{ x, y: height }}
             color={rgba}
-            strokeWidth={2}
+            strokeWidth={2} // thicker lines for every other vertical line
           />
         );
       })}
@@ -202,7 +185,13 @@ export const Grid = ({ visible }: { visible: boolean }) => {
       {Array.from({ length: NUM_HLINES }).map((_, i) => {
         const y = i * GRID_SPACING;
         return (
-          <Line key={`h-${i}`} p1={{ x: 0, y }} p2={{ x: width, y }} color={rgba} strokeWidth={2} />
+          <Line
+            key={`h-${i}`}
+            p1={{ x: 0, y }}
+            p2={{ x: width, y }}
+            color={rgba}
+            strokeWidth={2} // thicker lines for every other vertical line
+          />
         );
       })}
     </>
@@ -236,7 +225,7 @@ export const Flower = ({ flower }: FlowerProps) => {
       <Oval
         // put center of oval at flower.x, flower.y
         x={flower.x - 19}
-        y={flower.y - 10}
+        y={flower.y - 4}
         width={38}
         height={40}
         color="rgba(48, 48, 48, 0.2)">
@@ -247,7 +236,9 @@ export const Flower = ({ flower }: FlowerProps) => {
         // center bottom center on coordinate
         // + 14 is a hack for now, future make sure all assets have stems at bottom center
         x={flower.x - width / 2}
-        y={flower.y - height + 14}
+        // aligns flower stem bottom with seed bottom
+        // magic values make the world go round .-.
+        y={flower.y - height + 20}
         width={width}
         height={height}
       />

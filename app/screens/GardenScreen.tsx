@@ -2,14 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image, Group, useImage } from '@shopify/react-native-skia';
 import AnimatedEntranceView from 'components/AnimatedEntranceView';
 import { Flower, Grid, Seed } from 'components/GardenComponents';
-import CalendarButton from 'components/iconButtons/CalendarButton';
-import ProfileButton from 'components/iconButtons/ProfileButton';
 import { TextBanner } from 'components/TextBanner';
 import ZoomPanCanvas from 'components/ZoomPanCanvas';
+import CalendarButton from 'components/iconButtons/CalendarButton';
+import ProfileButton from 'components/iconButtons/ProfileButton';
 import { getPlants, getUser, PlantRow, UserInfo } from 'db/api';
-import { router, Stack, useNavigation } from 'expo-router';
-import { useState, useEffect, useLayoutEffect } from 'react';
-import { Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
+import { Stack } from 'expo-router';
+import { useState, useEffect } from 'react';
+import { useWindowDimensions, View } from 'react-native';
 import { Pressable } from 'react-native-gesture-handler';
 import { useSharedValue, runOnJS, useAnimatedReaction } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,7 +30,7 @@ const getDate = () => {
 };
 
 // banner shown when no seeds to plant
-const GreetingBanner = () => {
+const GreetingBanner = ({ show }: { show: boolean }) => {
   const [user, setUser] = useState<UserInfo | null>(null);
   useEffect(() => {
     getUser().then((user) => {
@@ -39,12 +39,12 @@ const GreetingBanner = () => {
   }, []);
   return (
     <View className="absolute left-6 top-16 z-10 flex flex-col gap-1" pointerEvents="none">
-      <AnimatedEntranceView delay={300}>
+      <AnimatedEntranceView entranceDelay={300} show={show}>
         <TextBanner variant="lg">
           Good {getTimeOfDay()}, {user?.name}
         </TextBanner>
       </AnimatedEntranceView>
-      <AnimatedEntranceView delay={500} className="ml-3">
+      <AnimatedEntranceView entranceDelay={500} className="ml-3" show={show}>
         <TextBanner variant="sm" className="w-auto self-start">
           {getDate()}
         </TextBanner>
@@ -53,10 +53,10 @@ const GreetingBanner = () => {
   );
 };
 
-const SeedBanner = () => {
+const SeedBanner = ({ show }: { show: boolean }) => {
   return (
     <View className="absolute top-16 w-full items-center justify-center" pointerEvents="none">
-      <AnimatedEntranceView delay={300} enterFrom="down">
+      <AnimatedEntranceView entranceDelay={300} enterFrom="down" show={show}>
         <TextBanner variant="lg">Plant your seed!</TextBanner>
       </AnimatedEntranceView>
     </View>
@@ -129,9 +129,12 @@ const GardenScreen = () => {
     seed.y = seedY.value;
     setSeeds((prev) => prev.slice(1));
     setFlowers((prev) => [...prev, seed].sort((a, b) => a.y - b.y));
-    seedStatus.value = 'init';
-    seedX.value = initX;
-    seedY.value = initY;
+    // timeout prevents seed from flickering back to initial position before disappearing
+    setTimeout(() => {
+      seedStatus.value = 'init';
+      seedX.value = initX;
+      seedY.value = initY;
+    });
   };
 
   return (
@@ -147,13 +150,12 @@ const GardenScreen = () => {
         }}
       />
       <View className="pointer-events-box-none relative flex-1">
-        {/* animated div that follows the seed */}
         {/* for all non-canvas ui elements */}
         <View
           className="pointer-events-box-none relative z-10 flex size-full"
           style={{ marginTop: insets.top }}>
-          {!hasSeeds && <GreetingBanner />}
-          {hasSeeds && <SeedBanner />}
+          <GreetingBanner show={!hasSeeds} />
+          <SeedBanner show={hasSeeds} />
           {hasSeeds && seedStatusState === 'moving' && (
             <View className="absolute bottom-32 left-1/2 z-10 translate-x-[-50%]">
               <Pressable
@@ -181,13 +183,13 @@ const GardenScreen = () => {
             height={height + bgOversize * 2}
             fit="cover"
           />
-          {hasSeeds && <Grid visible={seedStatusState === 'moving'} />}
+          <Grid visible={seedStatusState === 'moving'} />
           <Group>
             {flowers.map((flower) => (
               <Flower key={flower.id} flower={flower} />
             ))}
           </Group>
-          {hasSeeds && <Seed x={seedX} y={seedY} status={seedStatus} seed={seeds[0]} />}
+          {hasSeeds && <Seed x={seedX} y={seedY} status={seedStatus} />}
         </ZoomPanCanvas>
       </View>
     </>
