@@ -145,18 +145,6 @@ const JournalDrawScreen = () => {
     setHasUnsavedChanges(drawing.paths.length > 0 || drawing.images.length > 0);
   }, [drawing.paths, drawing.images]);
 
-  // Handle back button press
-  const handleBack = () => {
-    if (hasUnsavedChanges) {
-      Alert.alert('Unsaved Changes', 'Do you want to save your drawing before leaving?', [
-        { text: 'Discard', onPress: () => router.back() },
-        { text: 'Save', onPress: () => saveDrawing(true) },
-      ]);
-    } else {
-      router.back();
-    }
-  };
-
   // Save the drawing
   const saveDrawing = async (goBack = false) => {
     try {
@@ -925,12 +913,6 @@ const JournalDrawScreen = () => {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle="dark-content" />
-
-        <View style={styles.header}>
-          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-            <Ionicons name="chevron-back" size={28} color="#2F5639" />
-          </TouchableOpacity>
-        </View>
 
         {/* Gallery image selection popup */}
         {renderGalleryPopup()}
