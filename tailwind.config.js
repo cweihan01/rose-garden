@@ -11,7 +11,7 @@ module.exports = {
       colors: {
         primary: 'rgb(183, 215, 152)',
         secondary: 'rgb(129, 189, 118)',
-        background: 'rgb(251, 249, 236)',
+        background: 'rgb(255, 252, 237)',
         accent: 'rgb(222, 111, 109)',
         textDark: 'rgb( 74,  74,  74)',
         textLight: 'rgb(255, 250, 250)',

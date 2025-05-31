@@ -56,7 +56,7 @@ const CalendarComponent = () => {
           ),
         }}
       />
-      <SafeAreaView className="h-[100%] w-[100%] " style={{ backgroundColor: '#FFFCED' }}>
+      <SafeAreaView className="h-[100%] w-[100%] bg-background">
         <View style={{ pointerEvents: 'none', zIndex: 2 }}>
           <Image
             source={roseBorder}
