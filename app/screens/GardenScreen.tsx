@@ -160,7 +160,7 @@ const GardenScreen = () => {
           <SeedBanner show={hasSeeds} />
           {hasSeeds && seedStatusState === 'moving' && (
             <TouchableOpacity
-              className="border-darkBrown absolute bottom-32 left-1/2 z-10 translate-x-[-50%] rounded-full border-2 bg-background p-4 opacity-90"
+              className="absolute bottom-32 left-1/2 z-10 translate-x-[-50%] rounded-full border-2 border-outline bg-background p-4 opacity-90"
               hitSlop={16}
               onPress={() => {
                 handlePlantSeed(seeds[0]);
@@ -172,7 +172,7 @@ const GardenScreen = () => {
             <TouchableOpacity
               // right-4 matches indentation of navbar buttons
               // right-6 matches indentation of GreetingBanner and looks better imo
-              className="border-darkBrown absolute bottom-32 right-6 z-10 rounded-full border-2 bg-background p-4 opacity-90"
+              className="absolute bottom-32 right-6 z-10 rounded-full border-2 border-outline bg-background p-4 opacity-90"
               hitSlop={16}
               onPress={() => {
                 router.push('/screens/RoseBudThorn');
