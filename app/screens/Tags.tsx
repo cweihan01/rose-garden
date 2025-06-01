@@ -50,7 +50,7 @@ const ClickableTags = () => {
               onPress={() => toggleTag(tag)}
               className={`px-3 py-2 rounded-full border-2 ${
                 isSelected 
-                  ? 'bg-secondary border-green-600' 
+                  ? 'bg-secondary border-darkBrown' 
                   : 'bg-gray-100 border-gray-300'
               }`}
             >
