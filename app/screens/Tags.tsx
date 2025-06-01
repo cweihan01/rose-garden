@@ -34,7 +34,6 @@ const ClickableTags = () => {
     }
   };
 
-
   const getSelectedTagsArray = (): string[] => {
     return Array.from(selectedTags);
   };
@@ -89,7 +88,7 @@ const ClickableTags = () => {
           style={{ backgroundColor: 'rgba(0, 0, 0, 0.3)' }}
         >
           <View className="bg-white rounded-lg p-6 w-80 mx-4 shadow-lg border border-gray-200">
-            <Text className="text-lg font-semibold mb-4 text-center" style={{ fontFamily: 'Fredoka' }}>
+            <Text className="text-lg text-darkBrown font-semibold mb-4 text-center" style={{ fontFamily: 'Fredoka' }}>
               Add New Tag
             </Text>
             
@@ -97,7 +96,7 @@ const ClickableTags = () => {
               value={newTagText}
               onChangeText={setNewTagText}
               placeholder="Enter tag name..."
-              className="border-2 border-gray-300 rounded-lg px-4 py-3 mb-4"
+              className="text-darkBrown border-2 border-gray-300 rounded-lg px-4 py-3 mb-4"
               style={{ fontFamily: 'Fredoka' }}
               maxLength={20}
               autoFocus={true}
