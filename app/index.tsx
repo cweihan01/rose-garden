@@ -9,6 +9,9 @@ export default function Home() {
       <TouchableOpacity onPress={() => router.push('/screens/JournalDrawScreen')}>
         <Text>Go to Drawing</Text>
       </TouchableOpacity>
+      <TouchableOpacity onPress={() => router.push('/screens/JournalTagTitle')}>
+        <Text>Go to Journal Title + Tags</Text>
+      </TouchableOpacity>
       <TouchableOpacity onPress={() => router.push('/screens/RoseBudThorn')}>
         <Text>Go to Rose Bud Thorn</Text>
       </TouchableOpacity>
