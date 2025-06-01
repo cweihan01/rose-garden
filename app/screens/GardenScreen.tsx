@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image, Group, useImage } from '@shopify/react-native-skia';
+import { Group, ImageSVG, Rect, useSVG } from '@shopify/react-native-skia';
+import colors from 'colors';
 import AnimatedEntranceView from 'components/AnimatedEntranceView';
 import { Flower, Grid, Seed } from 'components/GardenComponents';
 import { TextBanner } from 'components/TextBanner';
 import ZoomPanCanvas from 'components/ZoomPanCanvas';
 import CalendarButton from 'components/iconButtons/CalendarButton';
+import CreateEntryButton from 'components/iconButtons/CreateEntryButton';
 import ProfileButton from 'components/iconButtons/ProfileButton';
 import { getPlants, getUser, PlantRow, updateFlowerStatus, UserInfo } from 'db/api';
 import { router, Stack } from 'expo-router';
@@ -107,9 +109,6 @@ const GardenScreen = () => {
   const hasSeeds = seeds.length > 0;
 
   const { width, height } = useWindowDimensions();
-  const bg = useImage(require('assets/grass.jpg'));
-  const bgOversize = 100;
-
   const initX = width / 2;
   const initY = 264;
   // initial position of the seed
@@ -138,6 +137,9 @@ const GardenScreen = () => {
       seedY.value = initY;
     });
   };
+
+  const bgSvg = useSVG(require('assets/garden/garden-bg.svg.png'));
+  const bgOversize = 200;
 
   return (
     <>
@@ -168,29 +170,18 @@ const GardenScreen = () => {
               <Ionicons name="checkmark-outline" size={32} color="rgb(71, 23, 24)" />
             </TouchableOpacity>
           )}
-          {!hasSeeds && (
-            <TouchableOpacity
-              // right-4 matches indentation of navbar buttons
-              // right-6 matches indentation of GreetingBanner and looks better imo
-              className="absolute bottom-32 right-6 z-10 rounded-full border-2 border-outline bg-background p-4 opacity-90"
-              hitSlop={16}
-              onPress={() => {
-                router.push('/screens/RoseBudThorn');
-              }}>
-              <Ionicons name="add-outline" size={32} color="rgb(71, 23, 24)" />
-            </TouchableOpacity>
-          )}
+          {!hasSeeds && <CreateEntryButton />}
         </View>
         <ZoomPanCanvas disabled={hasSeeds}>
-          <Image
-            image={bg}
+          <Rect x={0} y={0} width={width} height={height} color={colors.primary} />
+          <Grid visible={seedStatusState === 'moving'} />
+          <ImageSVG
+            svg={bgSvg}
             x={-bgOversize}
             y={-bgOversize}
             width={width + bgOversize * 2}
             height={height + bgOversize * 2}
-            fit="cover"
           />
-          <Grid visible={seedStatusState === 'moving'} />
           <Group>
             {flowers.map((flower) => (
               <Flower key={flower.id} flower={flower} />

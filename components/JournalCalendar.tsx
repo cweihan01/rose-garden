@@ -1,16 +1,14 @@
+import BackIcon from 'assets/icons/back-icon.svg';
 import Petal from 'assets/rose-petal.svg';
 import colors from 'colors';
 import { memo } from 'react';
 import { Text, TouchableOpacity, View, Image } from 'react-native';
 import { Calendar, DateData } from 'react-native-calendars';
 import { DayState } from 'react-native-calendars/src/types';
-import BackIcon from 'assets/icons/back-icon.svg';
-import roseBorder from 'assets/rose-calendar-border.png';
 
 interface JournalCalendarProps {
   selectedDate: string | null;
   setSelectedDate: (date: string | null) => void;
-  today: string;
   setCurrentYear: (year: number) => void;
   setCurrentMonth: (month: number) => void;
   entryDates: Set<string>;
@@ -19,16 +17,16 @@ const JournalCalendar = memo(
   ({
     selectedDate,
     setSelectedDate,
-    today,
     setCurrentYear,
     setCurrentMonth,
     entryDates,
   }: JournalCalendarProps) => {
+    const roseBorder = require('assets/rose-calendar-border.png');
     return (
       <View className="relative">
         <Calendar
           style={{
-            borderRadius: 10,
+            borderRadius: 8,
             borderWidth: 2,
             borderColor: colors.outline,
             marginVertical: 36,
@@ -62,49 +60,49 @@ const JournalCalendar = memo(
             setCurrentMonth(month);
           }}
           dayComponent={({ date, state }) => {
+            if (!date) return null;
             const showPetal = date ? entryDates.has(date.dateString) : false;
             const isSelected = date?.dateString === selectedDate;
-            const isToday = date?.dateString === today;
 
             return (
               <CalendarDay
                 date={date}
                 state={state}
                 setSelectedDate={setSelectedDate}
-                isToday={isToday}
                 isSelected={isSelected}
                 showPetal={showPetal}
               />
             );
           }}
         />
-
-        <Image
-          source={roseBorder}
-          style={{
-            position: 'absolute',
-            top: -20,
-            left: -36,
-            width: 130,
-            height: 130,
-            transform: [{ rotate: '0deg' }],
-            zIndex: 1,
-          }}
-          resizeMode="contain"
-        />
-        <Image
-          source={roseBorder}
-          style={{
-            position: 'absolute',
-            bottom: -24,
-            right: -28,
-            width: 130,
-            height: 130,
-            transform: [{ rotate: '120deg' }, { scaleX: -1 }],
-            zIndex: 1,
-          }}
-          resizeMode="contain"
-        />
+        <View className="pointer-events-none absolute h-full w-full">
+          <Image
+            source={roseBorder}
+            style={{
+              position: 'absolute',
+              top: -20,
+              left: -36,
+              width: 130,
+              height: 130,
+              transform: [{ rotate: '0deg' }],
+              zIndex: 1,
+            }}
+            resizeMode="contain"
+          />
+          <Image
+            source={roseBorder}
+            style={{
+              position: 'absolute',
+              bottom: -20,
+              right: -36,
+              width: 130,
+              height: 130,
+              transform: [{ rotate: '120deg' }, { scaleX: -1 }],
+              zIndex: 1,
+            }}
+            resizeMode="contain"
+          />
+        </View>
       </View>
     );
   }
@@ -112,19 +110,18 @@ const JournalCalendar = memo(
 JournalCalendar.displayName = 'JournalCalendar';
 
 interface CalendarDayProps {
-  date: (string & DateData) | undefined;
+  date: string & DateData;
   state: DayState | undefined;
   setSelectedDate: (date: string | null) => void;
-  isToday: boolean;
   isSelected: boolean;
   showPetal: boolean;
 }
 
 const CalendarDay = memo(
-  ({ date, state, setSelectedDate, isToday, isSelected, showPetal }: CalendarDayProps) => {
+  ({ date, state, setSelectedDate, isSelected, showPetal }: CalendarDayProps) => {
     const bg = isSelected
       ? colors.secondary
-      : isToday
+      : new Date().toDateString() === new Date(`${date.dateString}T00:00:00`).toDateString()
         ? colors.background // distinguish today's color
         : 'transparent';
 

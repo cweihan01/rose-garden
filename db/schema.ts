@@ -1,5 +1,5 @@
-import { sql, eq } from 'drizzle-orm';
-import { int, sqliteTable, sqliteView, text } from 'drizzle-orm/sqlite-core';
+import { sql } from 'drizzle-orm';
+import { int, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 // 1. User Info
 export const userTable = sqliteTable('users', {
@@ -41,6 +41,19 @@ export const tagTable = sqliteTable('tags', {
   name: text().primaryKey(), // the tag string
   bgcolor: text(), // e.g. "#ffcc00"
 });
+
+export const journalEntryTagsTable = sqliteTable(
+  'entry_tags',
+  {
+    entryId: int()
+      .notNull()
+      .references(() => journalEntryTable.id, { onDelete: 'cascade' }),
+    tagName: text()
+      .notNull()
+      .references(() => tagTable.name, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.entryId, table.tagName] })]
+);
 
 // 5. Freeform (JSON blob)
 export const freeformTable = sqliteTable('freeforms', {
