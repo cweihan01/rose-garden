@@ -1,18 +1,28 @@
-import { SafeAreaView, View, Text, TouchableOpacity, TextInput, Image } from 'react-native'
+import { SafeAreaView, View, Text, TouchableOpacity, TextInput } from 'react-native'
+import { useRouter } from 'expo-router'
 import ClickableTags from './Tags'
 import PencilIcon from 'assets/icons/pencil-icon.svg'
 
 const JournalTagTitle = () => {
+  const router = useRouter()
+
+  const handlePencilPress = () => {
+    router.push('/screens/PickFlower')
+  }
+
   return (
     <SafeAreaView className="flex-1 bg-background px-8">
       {/* Large green circle at the top with small overlapping circle */}
       <View className="self-center mt-10 mb-6 relative">
         <View className="w-60 h-60 bg-primary rounded-full border-2 border-darkBrown" />
-        <TouchableOpacity className="absolute bottom-0 right-2 w-13 h-13 rounded-full">
-            <PencilIcon
-                width={50}
-                height={50}
-            />
+        <TouchableOpacity 
+          className="absolute bottom-0 right-2 w-13 h-13 rounded-full"
+          onPress={handlePencilPress}
+        >
+          <PencilIcon
+            width={50}
+            height={50}
+          />
         </TouchableOpacity>
       </View>
       
