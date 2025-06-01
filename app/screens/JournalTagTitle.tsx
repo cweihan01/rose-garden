@@ -1,20 +1,66 @@
+import { useState, useEffect } from 'react';
 import { SafeAreaView, View, Text, TouchableOpacity, TextInput } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, useLocalSearchParams } from 'expo-router'
 import ClickableTags from './Tags'
 import PencilIcon from 'assets/icons/pencil-icon.svg'
 
+// Import all flower components
+import Iris from 'assets/svg-flowers/iris.svg'
+import LilyOfTheValley from 'assets/svg-flowers/lily_of_the_valley.svg'
+import Lily from 'assets/svg-flowers/lily.svg'
+import Tulip from 'assets/svg-flowers/tulip.svg'
+import Rose from 'assets/svg-flowers/rose.svg'
+
 const JournalTagTitle = () => {
-  const router = useRouter()
+  const router = useRouter();
+  const params = useLocalSearchParams();
+  
+  // State for selected flower
+  const [selectedFlower, setSelectedFlower] = useState('rose')
+  const [selectedColor, setSelectedColor] = useState('#B7D798')
+
+  // Flower mapping
+  const flowerComponents = {
+    rose: Rose,
+    tulip: Tulip,
+    lily: Lily,
+    'lily-of-the-valley': LilyOfTheValley,
+    iris: Iris,
+  }
+
+  // Update flower when returning from picker
+  useEffect(() => {
+    if (params.flowerType) {
+      setSelectedFlower(params.flowerType as string)
+    }
+    if (params.flowerColor) {
+      setSelectedColor(params.flowerColor as string)
+    }
+  }, [params])
 
   const handlePencilPress = () => {
-    router.push('/screens/PickFlower')
+    router.push({
+      pathname: '/screens/PickFlower',
+      params: { 
+        currentFlower: selectedFlower,
+        currentColor: selectedColor 
+      }
+    })
   }
+
+  const SelectedFlowerComponent = flowerComponents[selectedFlower as keyof typeof flowerComponents] || Rose
 
   return (
     <SafeAreaView className="flex-1 bg-background px-8">
       {/* Large green circle at the top with small overlapping circle */}
       <View className="self-center mt-10 mb-6 relative">
-        <View className="w-60 h-60 bg-primary rounded-full border-2 border-darkBrown" />
+        <View className="w-60 h-60 bg-primary rounded-full border-2 border-darkBrown">
+          <SelectedFlowerComponent
+            width={200}
+            height={200}
+            color={selectedColor}
+          />
+        </View>
         <TouchableOpacity 
           className="absolute bottom-0 right-2 w-13 h-13 rounded-full"
           onPress={handlePencilPress}
