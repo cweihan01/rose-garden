@@ -111,7 +111,7 @@ export default function RoseBudThorn() {
               color: '#471718',
               fontSize: 18,
               fontFamily: 'Fredoka',
-              fontWeight: '600',
+              fontWeight: '500',
             }}>
             Next
           </Text>
@@ -128,7 +128,7 @@ export default function RoseBudThorn() {
         className="flex-1 items-center"
         style={{ position: 'absolute', top: 100, width: '100%' }}>
         <Text
-          style={{ fontFamily: 'Fredoka', textAlign: 'center', fontSize: 24, color: '#471718' }}>
+          style={{ fontFamily: 'Fredoka', textAlign: 'center', fontSize: 22, fontWeight: 500, color: '#471718' }}>
           Good Evening! {'\n'}What would you like to {'\n'}journal about today?
         </Text>
       </View>
@@ -155,12 +155,12 @@ const styles = StyleSheet.create({
     height: 180,
     borderRadius: 90,
     top: 210,
-    left: 99,
+    left: 106,
   },
   secondButton: {
     position: 'absolute',
     top: 415,
-    left: 115,
+    left: 125,
     width: 140,
     height: 140,
     borderRadius: 80,
@@ -171,15 +171,15 @@ const styles = StyleSheet.create({
     height: 130,
     borderRadius: 90,
     top: 570,
-    left: 120,
+    left: 125,
   },
   overlayImage: {
     position: 'absolute',
     top: -21,
-    left: 105,
+    left: 113,
     right: 0,
-    resizeMode: 'contain', // Adjust as needed
-    width: 160, // set a specific width
-    height: 1000, // set a specific height
+    resizeMode: 'contain', 
+    width: 160, 
+    height: 1000, 
   },
 });
