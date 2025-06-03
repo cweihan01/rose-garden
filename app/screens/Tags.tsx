@@ -84,10 +84,10 @@ const ClickableTags = () => {
         animationType="fade"
       >
         <View 
-          className="flex-1 justify-center items-center pt-20"
+          className="flex-1 items-center pt-40"
           style={{ backgroundColor: 'rgba(0, 0, 0, 0.3)' }}
         >
-          <View className="bg-white rounded-[15] shadow-lg p-6 w-80 mx-4 border-[1.5px] border-darkBrown">
+          <View className="bg-white rounded-[15] shadow-lg p-6 w-80 mt-40 border-[1.5px] border-darkBrown">
             <Text className="text-lg text-darkBrown font-semibold mb-4 text-center" style={{ fontFamily: 'Fredoka' }}>
               Add New Tag
             </Text>
@@ -96,6 +96,7 @@ const ClickableTags = () => {
               value={newTagText}
               onChangeText={setNewTagText}
               placeholder="Enter tag name..."
+              placeholderTextColor="gray"
               className="text-darkBrown border-[1.5px] border-darkBrown rounded-lg px-4 py-3 mb-4"
               style={{ fontFamily: 'Fredoka' }}
               maxLength={20}

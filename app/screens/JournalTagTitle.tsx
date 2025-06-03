@@ -5,11 +5,11 @@ import ClickableTags from './Tags'
 import PencilIcon from 'assets/icons/pencil-icon.svg'
 
 // Import all flower components
-import Iris from 'assets/svg-flowers/iris.svg'
-import LilyOfTheValley from 'assets/svg-flowers/lily_of_the_valley.svg'
-import Lily from 'assets/svg-flowers/lily.svg'
-import Tulip from 'assets/svg-flowers/tulip.svg'
-import Rose from 'assets/svg-flowers/rose.svg'
+import Iris from 'assets/svg-flowers/IrisComponent'
+import LilyOfTheValley from 'assets/svg-flowers/Lily_Of_The_Valley_Component'
+import Lily from 'assets/svg-flowers/LilyComponent'
+import Tulip from 'assets/svg-flowers/TulipComponent'
+import Rose from 'assets/svg-flowers/RoseComponent'
 
 const JournalTagTitle = () => {
   const router = useRouter();
