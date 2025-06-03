@@ -11,6 +11,7 @@ import {
   journalEntryTable,
   journalEntryTagsTable,
 } from './schema';
+import { tags } from 'react-native-svg/lib/typescript/xmlTags';
 
 const expo = SQLite.openDatabaseSync('rose-garden.db');
 const db = drizzle(expo);
@@ -111,18 +112,35 @@ export const addJournalEntry = async (
   title: string,
   rose?: string,
   bud?: string,
-  thorn?: string
+  thorn?: string,
+  tags?: string[]
 ): Promise<number> => {
   try {
-    // Set dates and placeholder title
+    // Set dates
     const date = new Date().toISOString().split('T')[0];
     const updatedAt = new Date().toISOString();
 
+    // Add this before inserting into journalEntryTagsTable
+    for (const tag of tags || []) {
+      await db
+        .insert(tagTable)
+        .values({ name: tag, bgcolor: '#F18C9A'}) // bgcolor can be null
+        .onConflictDoNothing({ target: tagTable.name });
+    }
+
     const result = await db
       .insert(journalEntryTable)
-      .values({ rose, bud, thorn, updatedAt, date, title });
+      .values({ rose, bud, thorn, updatedAt, date, title, tags: tags?.join(',') });
 
     if (result.changes === 0) throw new Error('journal entry not found');
+
+    // add tags if provided
+    if (tags && tags.length > 0) {
+      const entryId = result.lastInsertRowId as number;
+      const tagValues = tags.map((tag) => ({ entryId, tagName: tag }));
+      await db.insert(journalEntryTagsTable).values(tagValues);
+    }
+
     return result.lastInsertRowId;
   } catch (e) {
     console.error('Error updating journal entry:', e);

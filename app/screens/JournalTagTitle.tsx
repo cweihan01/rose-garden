@@ -19,6 +19,7 @@ const JournalTagTitle = () => {
 
   const { journalData } = usePathStore();
   const [title, setTitle] = useState('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
   /** When 'Go Next' clicked, save entry */
   const goNext = async () => {
@@ -27,7 +28,8 @@ const JournalTagTitle = () => {
         title,
         journalData.rose,
         journalData.bud,
-        journalData.thorn
+        journalData.thorn,
+        selectedTags
       );
 
       await logJournalEntry(journalEntryId);
@@ -109,7 +111,7 @@ const JournalTagTitle = () => {
             style={{ fontFamily: 'Fredoka' }}>
             Tags
           </Text>
-          <ClickableTags />
+          <ClickableTags setSelectedTags={setSelectedTags} />
         </View>
 
         <TouchableOpacity

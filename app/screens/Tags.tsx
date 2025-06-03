@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, TextInput, Modal } from 'react-native';
 
-const ClickableTags = () => {
-  const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
+type Props = {
+  setSelectedTags: (tags: string[]) => void;
+};
+
+const ClickableTags = ({setSelectedTags} : Props ) => {
+  const [childSelectedTags, setChildSelectedTags] = useState<Set<string>>(new Set());
   const [availableTags, setAvailableTags] = useState<string[]>([
     'Happy', 'Sad', 'Excited', 'Anxious', 'Grateful', 'Stressed', 'Peaceful', 'Creative'
   ]);
@@ -10,13 +14,14 @@ const ClickableTags = () => {
   const [newTagText, setNewTagText] = useState<string>('');
 
   const toggleTag = (tag: string) => {
-    const newSelectedTags = new Set(selectedTags);
+    const newSelectedTags = new Set(childSelectedTags);
     if (newSelectedTags.has(tag)) {
       newSelectedTags.delete(tag);
     } else {
       newSelectedTags.add(tag);
     }
-    setSelectedTags(newSelectedTags);
+    setSelectedTags([...newSelectedTags]);
+    setChildSelectedTags(newSelectedTags);
   };
 
    const addNewTag = () => {
@@ -35,7 +40,7 @@ const ClickableTags = () => {
   };
 
   const getSelectedTagsArray = (): string[] => {
-    return Array.from(selectedTags);
+    return Array.from(childSelectedTags);
   };
 
   return (
@@ -43,7 +48,7 @@ const ClickableTags = () => {
       {/* Tags Container */}
       <View className="flex-row flex-wrap gap-2 mb-4">
         {availableTags.map((tag, index) => {
-          const isSelected = selectedTags.has(tag);
+          const isSelected = childSelectedTags.has(tag);
           return (
             <TouchableOpacity
               key={index}
