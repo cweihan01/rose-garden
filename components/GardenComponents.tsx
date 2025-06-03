@@ -11,7 +11,7 @@ import {
   Paint,
 } from '@shopify/react-native-skia';
 import { SeedStatus } from 'app/screens/GardenScreen';
-import { FLOWER_SVGS } from 'assets/flowers/flowers';
+import { FLOWER_SVGS } from 'assets/garden/flowers';
 import { PlantRow } from 'db/api';
 import { useEffect, useRef } from 'react';
 import { useWindowDimensions } from 'react-native';
@@ -131,7 +131,7 @@ export const Seed = ({ x, y, status }: SeedProps) => {
 
   const seedSize = useDerivedValue(() => radius.value * 2);
 
-  const seedSvg = useSVG(require('assets/flowers/seed.svg.png'));
+  const seedSvg = useSVG(require('assets/garden/seed.svg.png'));
   const TouchableSVG = withTouchableHandler(ImageSVG);
   const touchablePath = useDerivedValue(() => {
     // big hitslop to make the seed easier to drag

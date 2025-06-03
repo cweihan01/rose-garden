@@ -6,8 +6,8 @@ import RoseIcon from '../../assets/icons/rose-icon.svg';
 const GardenButton = () => {
   return (
     <TouchableOpacity
-      onPress={() => router.push('/screens/GardenScreen')}
-      className="border-darkBrown rounded-full border-2 bg-primary p-2 ">
+      onPress={() => router.replace('/screens/GardenScreen')}
+      className="border-outline rounded-full border-2 bg-primary p-2 ">
       <RoseIcon width={20} height={20} className="z-99" />
     </TouchableOpacity>
   );

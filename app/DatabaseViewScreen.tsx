@@ -6,6 +6,7 @@ import {
   flowerTable,
   journalEntryTable,
   plantedFlowerTable,
+  journalEntryTagsTable,
 } from 'db/schema';
 import React, { useState } from 'react';
 import { ScrollView, View, Text, Button } from 'react-native';
@@ -37,6 +38,10 @@ export default function DatabaseViewScreen() {
           <Button
             title="Show Journal Entries"
             onPress={() => loadTable(journalEntryTable, 'journal_entries')}
+          />
+          <Button
+            title="Show Entry Tags"
+            onPress={() => loadTable(journalEntryTagsTable, 'journal_entry_tags')}
           />
           <Button
             title="Show Planted Flowers"

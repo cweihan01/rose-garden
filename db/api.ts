@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq, sql, between } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import * as SQLite from 'expo-sqlite';
 
@@ -9,7 +9,9 @@ import {
   flowerTable,
   plantedFlowerTable,
   journalEntryTable,
+  journalEntryTagsTable,
 } from './schema';
+import { tags } from 'react-native-svg/lib/typescript/xmlTags';
 
 const expo = SQLite.openDatabaseSync('rose-garden.db');
 const db = drizzle(expo);
@@ -50,34 +52,95 @@ export const getJournalEntriesByMonth = async (
   month: number,
   year: number
 ): Promise<JournalEntryRow[]> => {
-  // Build "YYYY-MM"
-  const mm = month.toString().padStart(2, '0');
-  const prefix = `${year}-${mm}`;
+  // js months are 0-based
+  const startDate = new Date(year, month - 1, 1);
+  const endDate = new Date(year, month, 0); // 0th day of next month = last day of this
 
-  // SQLite: substr(date, 1, 7) = 'YYYY-MM'
+  // toISOString returns 'YYYY-MM-DDTHH:mm:ss.sssZ', just grab the date part
+  const start = startDate.toISOString().slice(0, 10); // 'YYYY-MM-DD'
+  const end = endDate.toISOString().slice(0, 10);
+
   return db
     .select()
     .from(journalEntryTable)
-    .where(sql`substr(${journalEntryTable.date}, 1, 7) = ${prefix}`);
+    .where(sql`${journalEntryTable.date} BETWEEN ${start} AND ${end}`);
+};
+
+export type JournalEntryWithTags = {
+  entry: JournalEntryRow;
+  tags: { name: string; bgcolor: string | null }[];
+};
+
+export const getJournalEntriesWithTagsByMonth = async (
+  month: number,
+  year: number
+): Promise<JournalEntryWithTags[]> => {
+  const startDate = new Date(year, month - 1, 1);
+  const endDate = new Date(year, month, 0);
+  const start = startDate.toISOString().slice(0, 10);
+  const end = endDate.toISOString().slice(0, 10);
+
+  // drizzle join: get all entries w/ tags in one go
+  const rows = await db
+    .select({
+      entry: journalEntryTable,
+      tagName: tagTable.name,
+      tagBgcolor: tagTable.bgcolor,
+    })
+    .from(journalEntryTable)
+    .leftJoin(journalEntryTagsTable, eq(journalEntryTable.id, journalEntryTagsTable.entryId))
+    .leftJoin(tagTable, eq(journalEntryTagsTable.tagName, tagTable.name))
+    .where(between(journalEntryTable.date, start, end));
+
+  // group tags by entry
+  const grouped = new Map<
+    number,
+    { entry: JournalEntryRow; tags: { name: string; bgcolor: string | null }[] }
+  >();
+
+  for (const row of rows) {
+    const id = row.entry.id;
+    if (!grouped.has(id)) grouped.set(id, { entry: row.entry, tags: [] });
+    if (row.tagName) grouped.get(id)!.tags.push({ name: row.tagName, bgcolor: row.tagBgcolor });
+  }
+
+  return Array.from(grouped.values());
 };
 
 /** Add journal entry: requires rose, bud, and thorn. */
 export const addJournalEntry = async (
+  title: string,
   rose?: string,
   bud?: string,
-  thorn?: string
+  thorn?: string,
+  tags?: string[]
 ): Promise<number> => {
   try {
-    // Set dates and placeholder title
-    const title = 'My Journal Entry';
+    // Set dates
     const date = new Date().toISOString().split('T')[0];
     const updatedAt = new Date().toISOString();
 
+    // Add this before inserting into journalEntryTagsTable
+    for (const tag of tags || []) {
+      await db
+        .insert(tagTable)
+        .values({ name: tag, bgcolor: '#F18C9A'}) // bgcolor can be null
+        .onConflictDoNothing({ target: tagTable.name });
+    }
+
     const result = await db
       .insert(journalEntryTable)
-      .values({ rose, bud, thorn, updatedAt, date, title });
+      .values({ rose, bud, thorn, updatedAt, date, title, tags: tags?.join(',') });
 
     if (result.changes === 0) throw new Error('journal entry not found');
+
+    // add tags if provided
+    if (tags && tags.length > 0) {
+      const entryId = result.lastInsertRowId as number;
+      const tagValues = tags.map((tag) => ({ entryId, tagName: tag }));
+      await db.insert(journalEntryTagsTable).values(tagValues);
+    }
+
     return result.lastInsertRowId;
   } catch (e) {
     console.error('Error updating journal entry:', e);
@@ -100,6 +163,15 @@ export const logJournalEntry = async (id: number) => {
     console.error('Error fetching journal entry:', e);
     return null;
   }
+};
+
+export const getJournalEntryById = async (id: number): Promise<JournalEntryRow | null> => {
+  const [entry] = await db
+    .select()
+    .from(journalEntryTable)
+    .where(eq(journalEntryTable.id, id))
+    .limit(1);
+  return entry ?? null;
 };
 
 ///////////////////////////////////////////////////////////////////////////////

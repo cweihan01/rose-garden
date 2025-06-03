@@ -7,6 +7,8 @@ import { useRouter } from 'expo-router';
 import useDrawing from 'hooks/useDrawing';
 import { TextBox, useTextBoxes } from 'hooks/useTextBoxes';
 import React, { useState, useEffect, useRef } from 'react';
+import { addFreeform, getFreeforms } from 'db/api';
+
 import {
   View,
   TouchableOpacity,
@@ -140,6 +142,20 @@ const JournalDrawScreen = () => {
     loadSavedDrawing();
   }, [entryId]);
 
+  //Debug, check to see if free forms saved
+  useEffect(() => {
+    const checkFreeforms = async () => {
+      const freeforms = await getFreeforms();
+      freeforms.forEach((f) => {
+        const parsed = JSON.parse(f.data);
+        console.log(`Freeform ID: ${f.id}`);
+        console.log('Paths:', parsed.paths.length);
+        console.log('Images:', parsed.images.length);
+      });
+    };
+    checkFreeforms();
+  }, []);
+
   // Track unsaved changes
   useEffect(() => {
     setHasUnsavedChanges(drawing.paths.length > 0 || drawing.images.length > 0);
@@ -148,22 +164,25 @@ const JournalDrawScreen = () => {
   // Save the drawing
   const saveDrawing = async (goBack = false) => {
     try {
-      // Save the drawing data
-      await AsyncStorage.setItem(
-        `drawing_${entryId}`,
-        JSON.stringify({
-          paths: drawing.paths,
-          images: drawing.images,
-          lastModified: Date.now(),
-        })
-      );
+      const drawingData = {
+        paths: drawing.paths,
+        images: drawing.images,
+        lastModified: Date.now(),
+      };
+
+      // Save locally
+      await AsyncStorage.setItem(`drawing_${entryId}`, JSON.stringify(drawingData));
+
+      // Save to DB
+      const freeformId = await addFreeform({ data: JSON.stringify(drawingData) });
+      if (!freeformId) throw new Error('Failed to save drawing to database');
 
       setHasUnsavedChanges(false);
 
       if (goBack) {
         router.back();
       } else {
-        Alert.alert('Success', 'Your drawing has been saved.');
+        Alert.alert('Your drawing has been saved to the journal.');
       }
     } catch (err) {
       console.error('Error saving drawing:', err);
