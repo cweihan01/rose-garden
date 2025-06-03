@@ -54,25 +54,52 @@ export default async function runSeed(db: ExpoSQLiteDatabase) {
       },
       // Random journal entries
       journalEntryTable: {
+        count: 5,
         columns: {
           date: f.date({ minDate: '2025-5-1', maxDate: '2025-5-31' }),
           updatedAt: f.date({ minDate: '2025-5-1', maxDate: '2025-5-31' }),
-          title: f.loremIpsum({ sentencesCount: 1 }),
-          rose: f.loremIpsum({ sentencesCount: 2 }),
-          bud: f.loremIpsum({ sentencesCount: 2 }),
-          thorn: f.loremIpsum({ sentencesCount: 2 }),
+          title: f.valuesFromArray({
+            values: ['musings', "i don't like mobile dev...", 'some thoughts'],
+          }),
+          rose: f.valuesFromArray({
+            values: [
+              "Finally finished my essay and it wasn't as bad as I thought.",
+              'Grabbed boba with my roommate and caught up on life.',
+              'Grabbed boba with my roommate and caught up on life.',
+              'Grabbed boba with my roommate and caught up on life.',
+              '',
+            ],
+          }),
+          bud: f.valuesFromArray({
+            values: [
+              '',
+              'Hoping to finally get started on my painting project this week.',
+              'Looking forward to seeing my family when I go home next weekend.',
+            ],
+          }),
+          thorn: f.valuesFromArray({
+            values: [
+              "Didn't sleep much last night, so I was tired all day.",
+              '',
+              'Forgot my umbrella and got soaked walking to class.',
+              'Missed the bus and had to rush across campus.',
+            ],
+          }),
         },
       },
       // List of built-in tags
       tagTable: {
-        count: 5,
+        count: 3,
         columns: {
           name: f.valuesFromArray({
-            values: ['Homework', 'Social', 'Family', 'Friends', 'Others'],
+            values: ['School', 'Social', 'Family'],
             isUnique: true,
           }),
-          bgcolor: f.valuesFromArray({ values: ['#ffffff', '#00ffff', '#00ff00'] }),
+          bgcolor: f.valuesFromArray({ values: ['#5476AF', '#F18C9A', '#FEC68F'] }),
         },
+      },
+      journalEntryTagsTable: {
+        count: 8,
       },
       // Random garden state
       plantedFlowerTable: {

@@ -15,6 +15,13 @@
       "when": 1748299796504,
       "tag": "0001_old_whirlwind",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1748678670261,
+      "tag": "0002_tricky_stryfe",
+      "breakpoints": true
     }
   ]
 }

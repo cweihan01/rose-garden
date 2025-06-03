@@ -7,7 +7,7 @@ const GardenButton = () => {
   return (
     <TouchableOpacity
       onPress={() => router.push('/screens/GardenScreen')}
-      className="border-darkBrown rounded-full border-2 bg-primary p-2 ">
+      className="rounded-full border-2 border-outline bg-primary p-2 ">
       <RoseIcon width={20} height={20} className="z-99" />
     </TouchableOpacity>
   );

@@ -6,7 +6,7 @@ const CalendarButton = () => {
   return (
     <TouchableOpacity
       onPress={() => router.push('/screens/CalendarComponent')}
-      className="border-darkBrown rounded-full border-2 bg-background p-2 ">
+      className="rounded-full border-2 border-outline bg-background p-2 ">
       <Ionicons name="calendar-outline" size={20} color="rgb(71, 23, 24)" />
     </TouchableOpacity>
   );
