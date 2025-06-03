@@ -1,4 +1,4 @@
-import { addFlower } from 'db/api';
+import { addFlower, plantFlower } from 'db/api';
 import { ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import { seed, reset } from 'drizzle-seed';
 
@@ -37,6 +37,13 @@ export default async function runSeed(db: ExpoSQLiteDatabase) {
     unlockedDate: '2025-05-01',
     bud: 'tulip.svg',
     blossom: 'tulip.svg',
+  });
+  await plantFlower({
+    flowerName: 'iris',
+    x: 100,
+    y: 200,
+    datePlanted: '2025-05-01',
+    status: 'seed',
   });
   await seed(db, schema, {
     seed: 123412,
@@ -112,7 +119,7 @@ export default async function runSeed(db: ExpoSQLiteDatabase) {
           x: f.number({ minValue: 20, maxValue: 340 }),
           y: f.number({ minValue: 150, maxValue: 700 }),
           datePlanted: f.date({ minDate: '2025-5-1', maxDate: '2025-5-31' }),
-          status: f.valuesFromArray({ values: ['seed', 'bud', 'blossom'] }),
+          status: f.valuesFromArray({ values: ['bud', 'blossom'] }),
         },
       },
     }))
