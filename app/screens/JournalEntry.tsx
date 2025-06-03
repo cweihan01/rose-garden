@@ -1,7 +1,7 @@
 import { getJournalEntryById } from 'db/api';
-import { useLocalSearchParams } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View, Text, Image } from 'react-native';
+import { View, Text, Image, TouchableOpacity } from 'react-native';
 
 type JournalData = {
   rose: string | null;
@@ -12,6 +12,7 @@ type JournalData = {
 
 const Summary = () => {
   const { id, date } = useLocalSearchParams();
+  // const router = useRouter();
 
   const journalEntryId = id ? parseInt(id as string, 10) : -1;
 
@@ -120,6 +121,12 @@ const Summary = () => {
       {renderEntry(journalData.rose, roseImage)}
       {renderEntry(journalData.bud, budImage)}
       {renderEntry(journalData.thorn, thornImage)}
+
+      {/* <TouchableOpacity
+        className="rounded-full bg-[#749a60] px-5 py-3"
+        onPress={() => router.push('/screens/JournalDrawScreen')}>
+        <Text className="text-lg text-white">Go to Drawing Canvas</Text>
+      </TouchableOpacity> */}
     </View>
   );
 };
