@@ -70,7 +70,7 @@ export default function RoseEntry() {
                         resizeMode="contain"
                     />
                 </View>
-                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718' }}>What's going well?</Text>
+                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, fontWeight: 500, color: '#471718' }}>What's going well?</Text>
                 <TextInput
                     style={{
                         fontFamily: 'Fredoka',

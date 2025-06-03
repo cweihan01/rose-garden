@@ -1,21 +1,17 @@
-import AntDesign from '@expo/vector-icons/AntDesign';
 import { getJournalEntriesByMonth, JournalEntryRow } from 'db/api';
 import { Stack, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, Text, Image, SafeAreaView, TouchableOpacity } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 
 import CalendarJournalEntriesList from './CalendarJournalEntriesList';
 import usePathStore from './PathStore';
-import CalendarButton from 'components/iconButtons/CalendarButton';
 import ProfileButton from 'components/iconButtons/ProfileButton';
 import GardenButton from 'components/iconButtons/GardenButton';
 import Petal from 'assets/rose-petal.svg';
 
 const CalendarComponent = () => {
-  const router = useRouter();
   const roseBorder = require('assets/rose-calendar-border.png');
-  const { setCurrentIndex } = usePathStore();
 
   const [entries, setEntries] = useState<JournalEntryRow[]>([]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -34,15 +30,6 @@ const CalendarComponent = () => {
 
   // Build a lookup of dates that have entries
   const datesOfEntries = new Set(entries.map((e) => e.date));
-
-  const goBack = () => {
-    setCurrentIndex(0);
-    router.replace('/');
-  };
-
-  const goGarden = () => {
-    router.replace('/screens/GardenScreen');
-  };
 
   return (
     <>
@@ -105,10 +92,11 @@ const CalendarComponent = () => {
             dayTextColor: '#3B3B3B',
             arrowColor: '#3B3B3B',
             textDayFontSize: 12,
+            textDayFontWeight: 300, 
             textMonthFontSize: 20,
-            textMonthFontWeight: 700,
+            textMonthFontWeight: 600, 
             textDayHeaderFontSize: 15,
-            textDayHeaderFontWeight: 600,
+            textDayHeaderFontWeight: 600, 
           }}
           onDayPress={(day) => {
             setSelectedDate(day.dateString);
@@ -159,7 +147,7 @@ const CalendarComponent = () => {
                 <Text
                   style={{
                     color: state === 'disabled' ? '#ffffff' : '#3B3B3B',
-                    fontWeight: 'bold',
+                    fontWeight: 500,
                     zIndex: 1,
                     fontSize: 16,
                     fontFamily: 'Fredoka',
