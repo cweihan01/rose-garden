@@ -9,8 +9,7 @@ import {
   journalEntryTagsTable,
 } from 'db/schema';
 import React, { useState } from 'react';
-import { ScrollView, View, Text, Button } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, View, SafeAreaView, Text, Button } from 'react-native';
 
 type AnyRow = Record<string, any>;
 
