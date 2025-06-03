@@ -1,4 +1,4 @@
-import { eq, sql, between } from 'drizzle-orm';
+import { eq, sql, between, desc } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/expo-sqlite';
 import * as SQLite from 'expo-sqlite';
 
@@ -23,16 +23,22 @@ export default db;
 export type NewUser = typeof userTable.$inferInsert;
 export type UserInfo = typeof userTable.$inferSelect;
 
-export const addUser = async (user: NewUser) => {
+/** Add a new user with a dummy age. Password is not currently stored. */
+export const addUser = async (name: string, email: string, password: string, age: number = 25) => {
   try {
-    await db.insert(userTable).values([user]);
+    await db.insert(userTable).values({
+      name,
+      age,
+      email,
+    });
   } catch (error) {
     console.error('Error adding user:', error);
   }
 };
 
+/** Get the latest user added. There should only be one user in app (without seeding). */
 export const getUser = async () => {
-  const [u] = await db.select().from(userTable).limit(1);
+  const [u] = await db.select().from(userTable).orderBy(desc(userTable.id)).limit(1);
   return u;
 };
 
@@ -124,7 +130,7 @@ export const addJournalEntry = async (
     for (const tag of tags || []) {
       await db
         .insert(tagTable)
-        .values({ name: tag, bgcolor: '#F18C9A'}) // bgcolor can be null
+        .values({ name: tag, bgcolor: '#F18C9A' }) // bgcolor can be null
         .onConflictDoNothing({ target: tagTable.name });
     }
 

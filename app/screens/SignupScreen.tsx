@@ -16,6 +16,7 @@ import Lily from 'assets/svg-flowers/LilyComponent';
 import Rose from 'assets/svg-flowers/RoseComponent';
 import Tulip from 'assets/svg-flowers/TulipComponent';
 import LilyOfTheValley from 'assets/svg-flowers/Lily_Of_The_Valley_Component';
+import { addUser } from 'db/api';
 
 export default function SignupScreen() {
   const router = useRouter();
@@ -33,7 +34,7 @@ export default function SignupScreen() {
     return /\S+@\S+\.\S+/.test(value);
   };
 
-  const onSignIn = () => {
+  const onSignUp = async () => {
     let valid = true;
     setUsernameError('');
     setEmailError('');
@@ -59,7 +60,10 @@ export default function SignupScreen() {
     }
 
     if (valid) {
-      router.push('/screens/CalendarComponent');
+      await addUser(username.trim(), email.trim(), passcode.trim());
+      console.log('Added new user');
+
+      router.push('/screens/ProfileScreen');
     }
   };
 
@@ -121,11 +125,11 @@ export default function SignupScreen() {
               {passcodeError}
             </Text>
 
-            {/* Sign in button */}
+            {/* Sign up button */}
             <TouchableOpacity
-              onPress={onSignIn}
+              onPress={onSignUp}
               className="self-center rounded-full bg-accent px-10 py-3">
-              <Text className="font-fredoka text-lg font-semibold text-white">Sign In</Text>
+              <Text className="font-fredoka text-lg font-semibold text-white">Sign Up</Text>
             </TouchableOpacity>
 
             {/* Flowers around the border */}
