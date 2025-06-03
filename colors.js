@@ -6,6 +6,7 @@ const colors = {
   textLight: 'rgb(255, 250, 250)',
   textDark: 'rgb(71, 23, 24)', // dark brown
   outline: 'rgb(71, 23, 24)', // dark brown, same as textDark
+
 };
 
 export default colors;
