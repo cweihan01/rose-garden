@@ -10,25 +10,6 @@ const Summary = () => {
   const [currentReflectionText, setCurrentReflectionText] = useState('');
   const currentReflectionType = 'rose'; // or 'bud' or 'thorn', depending on flow
 
-  /** When 'Go Next' clicked, save entry */
-  const goNext = async () => {
-    try {
-      const journalEntryId = await addJournalEntry(
-        journalData.rose,
-        journalData.bud,
-        journalData.thorn
-      );
-
-      await logJournalEntry(journalEntryId);
-
-      // Continue to next step after saving
-      router.push('../CalendarComponent'); // or whatever your goNext logic is
-    } catch (e) {
-      console.error('Failed to update journal:', e);
-      // Optionally show an error UI
-    }
-  };
-
   const roseImage = require('assets/rose-write-icon.png');
   const budImage = require('assets/bud-write-icon.png');
   const thornImage = require('assets/thorn-write-icon.png');
@@ -104,7 +85,7 @@ const Summary = () => {
       {renderEntry(journalData.thorn, thornImage)}
 
       <TouchableOpacity
-        onPress={goNext}
+        onPress={() => router.push('../JournalTagTitle')}
         style={{
           marginTop: 40,
           width: 110,
