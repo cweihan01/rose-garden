@@ -62,8 +62,7 @@ export default function OnboardingFlower() {
     if (currentPage < PAGES.length - 1) {
       setCurrentPage(currentPage + 1);
     } else {
-      // TEMP: navigate to profile screen until signup screen implemented
-      router.push('/screens/ProfileScreen');
+      router.push('/screens/SignupScreen');
     }
   };
 
