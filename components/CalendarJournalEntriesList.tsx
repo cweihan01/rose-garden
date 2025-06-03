@@ -1,7 +1,7 @@
-import { JournalEntryRow, JournalEntryWithTags } from 'db/api';
+import { JournalEntryWithTags } from 'db/api';
 import { useRouter } from 'expo-router';
-import { useEffect, useState, useRef } from 'react';
-import { View, Text, TouchableOpacity, FlatList, ViewToken } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { View, Text, TouchableOpacity, FlatList } from 'react-native';
 
 import CalendarJournalEntryCard from './CalendarJournalEntryCard';
 
@@ -47,7 +47,7 @@ export default function CalendarJournalEntriesList({ entries, selectedDate }: Pr
               onPress={() =>
                 router.push({
                   pathname: '/screens/JournalEntry',
-                  params: { date: item.entry.date },
+                  params: { date: item.entry.date, id: item.entry.id },
                 })
               }>
               <CalendarJournalEntryCard entry={item} />

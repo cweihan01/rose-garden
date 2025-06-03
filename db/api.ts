@@ -147,6 +147,15 @@ export const logJournalEntry = async (id: number) => {
   }
 };
 
+export const getJournalEntryById = async (id: number): Promise<JournalEntryRow | null> => {
+  const [entry] = await db
+    .select()
+    .from(journalEntryTable)
+    .where(eq(journalEntryTable.id, id))
+    .limit(1);
+  return entry ?? null;
+};
+
 ///////////////////////////////////////////////////////////////////////////////
 // 4. Tags API
 ///////////////////////////////////////////////////////////////////////////////
