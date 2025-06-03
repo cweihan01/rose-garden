@@ -63,13 +63,13 @@ export const getJournalEntriesByMonth = async (
 
 /** Add journal entry: requires rose, bud, and thorn. */
 export const addJournalEntry = async (
+  title: string,
   rose?: string,
   bud?: string,
   thorn?: string
 ): Promise<number> => {
   try {
     // Set dates and placeholder title
-    const title = 'My Journal Entry';
     const date = new Date().toISOString().split('T')[0];
     const updatedAt = new Date().toISOString();
 
