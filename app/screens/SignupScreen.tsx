@@ -24,8 +24,43 @@ export default function SignupScreen() {
   const [email, setEmail] = useState('');
   const [passcode, setPasscode] = useState('');
 
+  const [usernameError, setUsernameError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [passcodeError, setPasscodeError] = useState('');
+
+  const validateEmail = (value: string) => {
+    // simple email regex
+    return /\S+@\S+\.\S+/.test(value);
+  };
+
   const onSignIn = () => {
-    router.push('/screens/CalendarComponent');
+    let valid = true;
+    setUsernameError('');
+    setEmailError('');
+    setPasscodeError('');
+
+    if (!username.trim()) {
+      setUsernameError('Username is required.');
+      valid = false;
+    }
+    if (!email.trim()) {
+      setEmailError('Email is required.');
+      valid = false;
+    } else if (!validateEmail(email)) {
+      setEmailError('Enter a valid email address.');
+      valid = false;
+    }
+    if (!passcode) {
+      setPasscodeError('Passcode is required.');
+      valid = false;
+    } else if (passcode.length < 6) {
+      setPasscodeError('Passcode must be at least 6 characters.');
+      valid = false;
+    }
+
+    if (valid) {
+      router.push('/screens/CalendarComponent');
+    }
   };
 
   return (
@@ -33,7 +68,9 @@ export default function SignupScreen() {
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1">
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+          keyboardShouldPersistTaps="handled">
           <View className="h-screen justify-center px-6">
             {/* Title */}
             <Text
@@ -49,8 +86,11 @@ export default function SignupScreen() {
               onChangeText={setUsername}
               placeholder="Enter your username"
               placeholderTextColor="#47171899"
-              className="border-darkBrown text-darkBrown mb-6 w-full rounded-xl border bg-background px-4 py-3 font-fredoka"
+              className="border-darkBrown text-darkBrown w-full rounded-xl border bg-background px-4 font-fredoka"
             />
+            <Text className="text-sm text-red-500" style={{ marginBottom: 10 }}>
+              {usernameError}
+            </Text>
 
             {/* Email label and input */}
             <Text className="text-darkBrown mb-1 font-fredoka text-sm">Email</Text>
@@ -61,8 +101,11 @@ export default function SignupScreen() {
               placeholderTextColor="#47171899"
               keyboardType="email-address"
               autoCapitalize="none"
-              className="border-darkBrown text-darkBrown mb-6 w-full rounded-xl border bg-background px-4 py-3 font-fredoka"
+              className="border-darkBrown text-darkBrown w-full rounded-xl border bg-background px-4 font-fredoka"
             />
+            <Text className="text-sm text-red-500" style={{ marginBottom: 10 }}>
+              {emailError}
+            </Text>
 
             {/* Passcode label and input */}
             <Text className="text-darkBrown mb-1 font-fredoka text-sm">Passcode</Text>
@@ -72,8 +115,11 @@ export default function SignupScreen() {
               placeholder="Enter your passcode"
               placeholderTextColor="#47171899"
               secureTextEntry
-              className="border-darkBrown text-darkBrown mb-6 w-full rounded-xl border bg-background px-4 py-3 font-fredoka"
+              className="border-darkBrown text-darkBrown w-full rounded-xl border bg-background px-4 font-fredoka"
             />
+            <Text className="text-sm text-red-500" style={{ marginBottom: 10 }}>
+              {passcodeError}
+            </Text>
 
             {/* Sign in button */}
             <TouchableOpacity
