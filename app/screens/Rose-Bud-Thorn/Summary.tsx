@@ -91,8 +91,8 @@ const Summary = () => {
         style={{
           marginTop: 40,
           fontSize: 28,
-          fontWeight: 'bold',
-          color: 'black',
+          fontWeight: '600',
+          color: '#471718',
           marginBottom: 20,
           fontFamily: 'Fredoka',
         }}>
@@ -107,16 +107,16 @@ const Summary = () => {
         onPress={goNext}
         style={{
           marginTop: 40,
-          width: 120,
+          width: 110,
           backgroundColor: '#FFEFBD',
-          paddingVertical: 14,
+          paddingVertical: 10,
           borderWidth: 2,
           borderColor: '#CDA68C',
           borderRadius: 20,
           justifyContent: 'center',
           alignItems: 'center',
         }}>
-        <Text style={{ fontWeight: 'bold', color: '#471718' }}>Next</Text>
+        <Text style={{ fontWeight: 500, fontSize: 20,color: '#471718', fontFamily: 'Fredoka' }}>Next</Text>
       </TouchableOpacity>
     </View>
   );

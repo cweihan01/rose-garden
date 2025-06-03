@@ -2,17 +2,14 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import usePathStore from '../PathStore';
 import { View, Text, TextInput, TouchableOpacity, Image, TouchableWithoutFeedback, Keyboard} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import AntDesign from '@expo/vector-icons/AntDesign';
 import GestureRecognizer from 'react-native-swipe-gestures';
 
 export default function BudEntry() {
     const router = useRouter();
-    const { entryName } = useLocalSearchParams();
     const { journalData, setJournalData, selectedPages, currentIndex, setCurrentIndex } = usePathStore();
-    const [inputValue, setInputValue] = useState('');
     const [text, setText] = useState(journalData.bud || '');
-
 
     const goNext = () => {
         if (currentIndex < selectedPages.length - 1) {
@@ -54,14 +51,11 @@ export default function BudEntry() {
                     right: 0,
                 }}
             >
-
                 <TouchableOpacity onPress={goSelect} style={{ position: 'absolute', top: -30, left: 30 }}>
                     <AntDesign name="left" size={40} color="#CDA68C" />
                 </TouchableOpacity>
 
-
                 <View style={{ width: 200, height: 200, justifyContent: 'center', alignItems: 'center', position: 'relative', marginTop: -10, marginBottom: 5 }}>
-
                     <Image
                         source={require('../../../assets/bud-circle.png')}
                         style={{ width: 180, height: 180, position: 'absolute' }}
@@ -73,7 +67,7 @@ export default function BudEntry() {
                         resizeMode="contain"
                     />
                 </View>
-                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718', textAlign: 'center' }}>What's something you're looking{'\n'} forward to?</Text>
+                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, fontWeight: 500, color: '#471718', textAlign: 'center' }}>What's something you're looking{'\n'} forward to?</Text>
                 <TextInput
                     style={{
                         fontFamily: 'Fredoka',
@@ -99,7 +93,6 @@ export default function BudEntry() {
                 <TouchableOpacity onPress={goNext}><Text>Next</Text></TouchableOpacity>
                 <TouchableOpacity onPress={goBack}><Text>Back</Text></TouchableOpacity>
             </View>
-
         </View>
         </TouchableWithoutFeedback>
     );

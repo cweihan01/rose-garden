@@ -51,11 +51,9 @@ export default function ThornEntry() {
                     right: 0,
                 }}
             >
-
                 <TouchableOpacity onPress={goSelect} style={{ position: 'absolute', top: -30, left: 30 }}>
                     <AntDesign name="left" size={40} color="#CDA68C" />
                 </TouchableOpacity>
-
 
                 <View style={{ width: 200, height: 200, justifyContent: 'center', alignItems: 'center', position: 'relative', marginTop: -10, marginBottom: 5 }}>
 
@@ -70,7 +68,7 @@ export default function ThornEntry() {
                         resizeMode="contain"
                     />
                 </View>
-                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, color: '#471718' }}>What didn't go well?</Text>
+                <Text style={{ fontFamily: 'Fredoka', fontSize: 20, fontWeight: 500, color: '#471718' }}>What didn't go well?</Text>
                 <TextInput
                     style={{
                         fontFamily: 'Fredoka',
@@ -96,7 +94,6 @@ export default function ThornEntry() {
                 <TouchableOpacity onPress={goNext}><Text>Next</Text></TouchableOpacity>
                 <TouchableOpacity onPress={goBack}><Text>Back</Text></TouchableOpacity>
             </View>
-
         </View>
         </TouchableWithoutFeedback>
     );
