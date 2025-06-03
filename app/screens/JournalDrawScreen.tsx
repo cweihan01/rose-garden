@@ -34,14 +34,7 @@ import {
   State,
   GestureHandlerRootView,
 } from 'react-native-gesture-handler';
-import Svg, {
-  Path,
-  G,
-  Circle,
-  Defs,
-  RadialGradient,
-  Stop,
-} from 'react-native-svg';
+import Svg, { Path, G, Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
 // Get screen dimensions
 const { width, height } = Dimensions.get('window');
@@ -60,8 +53,15 @@ const JournalDrawScreen = () => {
   });
 
   // Initialize text boxes hook
-  const { textBoxes, addTextBox, updateText, handleDrag, toggleEdit, dismissKeyboard, removeTextBox } =
-    useTextBoxes();
+  const {
+    textBoxes,
+    addTextBox,
+    handleDrag,
+    updateText,
+    toggleEdit,
+    dismissKeyboard,
+    removeTextBox,
+  } = useTextBoxes();
 
   // UI state
   const [activeTool, setActiveTool] = useState<string>('draw');
@@ -72,14 +72,11 @@ const JournalDrawScreen = () => {
 
   // Initialize with showGallery
   const [showGallery, setShowGallery] = useState<boolean>(false);
-  
-  // Define type for gallery items
-  type GalleryItem = MediaLibrary.Asset | { id: string; isAddButton: true };
-  
+
   // Separate state for device media library images and locally added images
   const [galleryImages, setGalleryImages] = useState<MediaLibrary.Asset[]>([]);
   const [locallyAddedImages, setLocallyAddedImages] = useState<MediaLibrary.Asset[]>([]);
-  
+
   // Create a custom type that extends MediaLibrary.Asset for gallery items
   interface CustomGalleryItem extends Partial<MediaLibrary.Asset> {
     id: string;
@@ -87,7 +84,7 @@ const JournalDrawScreen = () => {
     localUri?: string;
     isAddButton?: boolean;
   }
-  
+
   // Update state to use the custom type
   const [previewImage, setPreviewImage] = useState<{
     uri: string;
@@ -163,18 +160,6 @@ const JournalDrawScreen = () => {
   useEffect(() => {
     setHasUnsavedChanges(drawing.paths.length > 0 || drawing.images.length > 0);
   }, [drawing.paths, drawing.images]);
-
-  // Handle back button press
-  const handleBack = () => {
-    if (hasUnsavedChanges) {
-      Alert.alert('Unsaved Changes', 'Do you want to save your drawing before leaving?', [
-        { text: 'Discard', onPress: () => router.back() },
-        { text: 'Save', onPress: () => saveDrawing(true) },
-      ]);
-    } else {
-      router.back();
-    }
-  };
 
   // Save the drawing
   const saveDrawing = async (goBack = false) => {
@@ -265,7 +250,7 @@ const JournalDrawScreen = () => {
     try {
       // Reset gallery images first to avoid showing stale data
       setGalleryImages([]);
-      
+
       // Request permissions
       const { status } = await MediaLibrary.requestPermissionsAsync();
       if (status !== 'granted') {
@@ -275,7 +260,7 @@ const JournalDrawScreen = () => {
 
       // Get all assets from the camera roll with improved options
       const { assets } = await MediaLibrary.getAssetsAsync({
-        first: 100, // Show more images for better selection
+        first: 29, // Show more images for better selection
         mediaType: MediaLibrary.MediaType.photo,
         sortBy: [MediaLibrary.SortBy.creationTime],
       });
@@ -289,19 +274,21 @@ const JournalDrawScreen = () => {
       const processedAssets = await Promise.all(
         assets.map(async (asset) => {
           if (!asset || !asset.id) return null;
-          
+
           try {
             const assetInfo = await MediaLibrary.getAssetInfoAsync(asset.id);
             // Get the local URI
-            const localUri = (assetInfo && assetInfo.localUri) || 
-                            (assetInfo && assetInfo.uri) || 
-                            (asset && asset.uri) || '';
-                            
+            const localUri =
+              (assetInfo && assetInfo.localUri) ||
+              (assetInfo && assetInfo.uri) ||
+              (asset && asset.uri) ||
+              '';
+
             if (!localUri) {
               console.warn(`No valid URI found for asset ${asset.id}`);
               return null;
             }
-            
+
             return {
               ...asset,
               localUri,
@@ -314,33 +301,33 @@ const JournalDrawScreen = () => {
       );
 
       // Filter out null assets (those that failed to process)
-      const validAssets = processedAssets.filter(asset => asset !== null);
-      
+      const validAssets = processedAssets.filter((asset) => asset !== null);
+
       // Get all URIs that have been added to the canvas already
       const addedToCanvasUris = new Set();
-      drawing.images.forEach(image => {
+      drawing.images.forEach((image) => {
         if (image && image.uri) addedToCanvasUris.add(image.uri);
       });
-      
+
       // Show all valid library images in the gallery regardless of whether they're on canvas
       // The "unique" constraint is now only about preventing duplicates in the gallery display
       const uniqueAssets = validAssets.reduce((unique, asset) => {
         if (!asset) return unique;
-        
+
         // Check if this asset URI already exists in our collection
         const assetUri = asset.localUri || asset.uri || '';
-        const isDuplicate = unique.some(item => 
-          (item.localUri && item.localUri === assetUri) ||
-          (item.uri && item.uri === assetUri)
+        const isDuplicate = unique.some(
+          (item) =>
+            (item.localUri && item.localUri === assetUri) || (item.uri && item.uri === assetUri)
         );
-        
+
         if (!isDuplicate) {
           unique.push(asset);
         }
-        
+
         return unique;
       }, []);
-      
+
       // Set the gallery to show only library assets (not mixing with locallyAddedImages)
       setGalleryImages(uniqueAssets);
       setShowGallery(true);
@@ -364,21 +351,22 @@ const JournalDrawScreen = () => {
   // Select image and add it to the canvas
   const handleSelectImage = async (image: CustomGalleryItem) => {
     if (!image || image.isAddButton) return;
-    
+
     try {
       // Make sure we have an ID before trying to get asset info
       let imageUri = image.uri || ''; // Default to the image's uri with fallback to empty string
-      
+
       if (image.id) {
         try {
           // Get the image info with error handling
           const assetInfo = await MediaLibrary.getAssetInfoAsync(image.id);
           // Use the most reliable URI options with safe access
-          imageUri = (image && image.localUri) || 
-                    (assetInfo && assetInfo.localUri) || 
-                    (assetInfo && assetInfo.uri) || 
-                    (image && image.uri) || 
-                    '';
+          imageUri =
+            (image && image.localUri) ||
+            (assetInfo && assetInfo.localUri) ||
+            (assetInfo && assetInfo.uri) ||
+            (image && image.uri) ||
+            '';
         } catch (infoErr) {
           console.warn('Error getting asset info, using direct URI:', infoErr);
           // Continue with the default URI if assetInfo fails
@@ -488,7 +476,7 @@ const JournalDrawScreen = () => {
   const handleGalleryButtonClick = () => {
     setActiveTool('gallery');
     setShowDrawTools(false);
-    
+
     loadGalleryImages();
   };
 
@@ -658,14 +646,12 @@ const JournalDrawScreen = () => {
         <View style={styles.colorPickerButtons}>
           <TouchableOpacity
             style={[styles.colorButton, styles.cancelButton]}
-            onPress={() => setShowColorPicker(false)}
-          >
+            onPress={() => setShowColorPicker(false)}>
             <Text style={styles.cancelButtonText}>Cancel</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.colorButton, styles.addButton]}
-            onPress={() => addNewColor(pickerColor)}
-          >
+            onPress={() => addNewColor(pickerColor)}>
             <Text style={styles.addButtonText}>Add Color</Text>
           </TouchableOpacity>
         </View>
@@ -676,34 +662,34 @@ const JournalDrawScreen = () => {
   // Delete an image from the canvas - modified to be used with long press
   const handleDeleteImage = (imageId: string) => {
     if (!imageId) return; // Safety check for empty IDs
-    
-    Alert.alert(
-      'Delete Image',
-      'Are you sure you want to remove this image?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => {
+
+    Alert.alert('Delete Image', 'Are you sure you want to remove this image?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
           drawing.removeImage(imageId);
-          
+
           // Also remove from locally added images if it's there
-          setLocallyAddedImages(prev => prev.filter(img => img.id !== imageId));
-        }},
-      ]
-    );
+          setLocallyAddedImages((prev) => prev.filter((img) => img.id !== imageId));
+        },
+      },
+    ]);
   };
 
   // Add a handler for long-press on text boxes
   const handleLongPressTextBox = (id: number) => {
-    Alert.alert(
-      'Delete Text Box',
-      'Are you sure you want to remove this text box?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete', style: 'destructive', onPress: () => {
+    Alert.alert('Delete Text Box', 'Are you sure you want to remove this text box?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
           removeTextBox(id);
-        }},
-      ]
-    );
+        },
+      },
+    ]);
   };
 
   // Sidebar styled to fill vertical space and center its children
@@ -714,14 +700,10 @@ const JournalDrawScreen = () => {
         onPress={() => {
           setActiveTool('draw');
           setShowDrawTools(!showDrawTools);
-        }}
-      >
+        }}>
         <Ionicons name="brush" size={24} color="#2F5639" />
       </TouchableOpacity>
-      <TouchableOpacity
-        style={styles.toolButton}
-        onPress={handleGalleryButtonClick}
-      >
+      <TouchableOpacity style={styles.toolButton} onPress={handleGalleryButtonClick}>
         <Ionicons name="images" size={24} color="#2F5639" />
       </TouchableOpacity>
       <TouchableOpacity
@@ -729,8 +711,7 @@ const JournalDrawScreen = () => {
         onPress={() => {
           setActiveTool('text');
           setShowDrawTools(false);
-        }}
-      >
+        }}>
         <Ionicons name="text" size={24} color="#2F5639" />
       </TouchableOpacity>
       <TouchableOpacity
@@ -738,8 +719,7 @@ const JournalDrawScreen = () => {
         onPress={() => {
           setActiveTool('more');
           setShowDrawTools(false);
-        }}
-      >
+        }}>
         <Ionicons name="ellipsis-horizontal" size={24} color="#2F5639" />
       </TouchableOpacity>
     </View>
@@ -755,8 +735,7 @@ const JournalDrawScreen = () => {
             <TouchableOpacity
               key={m}
               style={[styles.modeButton, drawing.drawMode === m && styles.activeMode]}
-              onPress={() => drawing.setDrawMode(m)}
-            >
+              onPress={() => drawing.setDrawMode(m)}>
               {m === 'pen' && <Ionicons name="pencil" size={20} color="#2F5639" />}
               {m === 'highlighter' && <Ionicons name="brush" size={20} color="#2F5639" />}
               {m === 'eraser' && <Eraser width={20} height={20} fill="#2F5639" />}
@@ -778,8 +757,7 @@ const JournalDrawScreen = () => {
           ))}
           <TouchableOpacity
             style={[styles.colorSwatch, styles.addColor]}
-            onPress={() => setShowColorPicker(true)}
-          >
+            onPress={() => setShowColorPicker(true)}>
             <Text style={{ fontSize: 20 }}>+</Text>
           </TouchableOpacity>
         </View>
@@ -790,8 +768,7 @@ const JournalDrawScreen = () => {
               <TouchableOpacity
                 key={w}
                 style={[styles.widthButton, drawing.strokeWidth === w && styles.activeMode]}
-                onPress={() => drawing.setStrokeWidth(w)}
-              >
+                onPress={() => drawing.setStrokeWidth(w)}>
                 <View
                   style={{ width: w, height: w, backgroundColor: '#000', borderRadius: w / 2 }}
                 />
@@ -817,8 +794,7 @@ const JournalDrawScreen = () => {
             <Text style={styles.galleryTitle}>Camera Roll</Text>
             <TouchableOpacity
               style={styles.galleryCloseButton}
-              onPress={() => setShowGallery(false)}
-            >
+              onPress={() => setShowGallery(false)}>
               <Ionicons name="close" size={24} color="#C5E1A5" />
             </TouchableOpacity>
           </View>
@@ -828,7 +804,10 @@ const JournalDrawScreen = () => {
           <View style={styles.galleryGrid}>
             <FlatList
               contentContainerStyle={styles.galleryFlatListContent}
-              data={[{ id: 'add_more', isAddButton: true, uri: '' } as CustomGalleryItem, ...galleryImages]}
+              data={[
+                { id: 'add_more', isAddButton: true, uri: '' } as CustomGalleryItem,
+                ...galleryImages,
+              ]}
               numColumns={3}
               keyExtractor={(item) => item.id || 'empty'}
               renderItem={({ item }) => {
@@ -848,26 +827,26 @@ const JournalDrawScreen = () => {
 
                           if (!result.canceled && result.assets && result.assets.length > 0) {
                             // Filter out duplicates while processing
-                            const newAssets = [];
+                            const newAssets: MediaLibrary.Asset[] = [];
                             const duplicates = [];
-                            
+
                             // Get existing gallery URIs for duplicate detection
                             const existingGalleryUris = new Set();
-                            galleryImages.forEach(img => {
+                            galleryImages.forEach((img) => {
                               if (img.uri) existingGalleryUris.add(img.uri);
                               if (img.localUri) existingGalleryUris.add(img.localUri);
                             });
-                            
+
                             // Process each selected asset
                             for (const selectedAsset of result.assets) {
                               const uri = selectedAsset.uri;
-                              
+
                               // Check if this image already exists in the gallery
                               if (existingGalleryUris.has(uri)) {
                                 duplicates.push(uri);
                                 continue; // Skip this duplicate
                               }
-                              
+
                               // Create a new gallery image object with all required properties
                               const newGalleryImage: MediaLibrary.Asset = {
                                 id: `local_${Date.now()}_${newAssets.length}`, // Ensure unique ID
@@ -881,26 +860,26 @@ const JournalDrawScreen = () => {
                                 filename: selectedAsset.fileName || `image_${Date.now()}.jpg`,
                                 mediaType: 'photo',
                               };
-                              
+
                               newAssets.push(newGalleryImage);
                               existingGalleryUris.add(uri); // Add to set to prevent duplicates even among new selections
                             }
-                            
+
                             // Only proceed if we have non-duplicate images
                             if (newAssets.length > 0) {
                               // Also add these to locally added images for tracking
-                              setLocallyAddedImages(prev => [...newAssets, ...prev]);
-                              
+                              setLocallyAddedImages((prev) => [...newAssets, ...prev]);
+
                               // Update gallery images with functional update, appending at the BEGINNING for visibility
-                              setGalleryImages(prevImages => [...newAssets, ...prevImages]);
+                              setGalleryImages((prevImages) => [...newAssets, ...prevImages]);
                             }
-                            
+
                             // Inform user about duplicates if any were found
                             if (duplicates.length > 0) {
                               Alert.alert(
-                                "Duplicate Images", 
+                                'Duplicate Images',
                                 `${duplicates.length} image(s) were already in your gallery and were skipped.`,
-                                [{ text: "OK" }]
+                                [{ text: 'OK' }]
                               );
                             }
                           }
@@ -908,8 +887,7 @@ const JournalDrawScreen = () => {
                           console.error('Error picking image:', err);
                           Alert.alert('Error', 'Failed to select an image from your gallery.');
                         }
-                      }}
-                    >
+                      }}>
                       <Ionicons name="add" size={40} color="#2F5639" />
                     </TouchableOpacity>
                   );
@@ -919,8 +897,7 @@ const JournalDrawScreen = () => {
                 return (
                   <TouchableOpacity
                     style={styles.galleryImageContainer}
-                    onPress={() => handleSelectImage(item)}
-                  >
+                    onPress={() => handleSelectImage(item)}>
                     {imageUri ? (
                       <Image
                         source={{ uri: imageUri }}
@@ -956,12 +933,6 @@ const JournalDrawScreen = () => {
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle="dark-content" />
 
-        <View style={styles.header}>
-          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-            <Ionicons name="chevron-back" size={28} color="#2F5639" />
-          </TouchableOpacity>
-        </View>
-
         {/* Gallery image selection popup */}
         {renderGalleryPopup()}
 
@@ -974,11 +945,10 @@ const JournalDrawScreen = () => {
           onLongPress={(e) => {
             if (activeTool === 'text') {
               const { locationX, locationY } = e.nativeEvent;
-              addTextBox('Edit text', locationX, locationY);
+              addTextBox('', locationX, locationY);
             }
           }}
-          delayLongPress={100}
-        >
+          delayLongPress={100}>
           <View style={styles.canvas}>
             <Svg
               width="100%"
@@ -1010,7 +980,6 @@ const JournalDrawScreen = () => {
                 )}
               </G>
             </Svg>
-
             {drawing.images.map((image) => (
               <View
                 key={image.id}
@@ -1023,31 +992,26 @@ const JournalDrawScreen = () => {
                   borderWidth: drawing.selectedImageId === image.id ? 2 : 0,
                   borderColor: '#4CAF50',
                   borderRadius: 4,
-                }}
-              >
+                }}>
                 <TouchableWithoutFeedback
                   onLongPress={() => handleDeleteImage(image.id)}
-                  delayLongPress={300}
-                >
+                  delayLongPress={300}>
                   <View style={{ width: '100%', height: '100%' }}>
                     {drawing.selectedImageId === image.id ? (
                       <RotationGestureHandler
                         onGestureEvent={onRotateGestureEvent}
                         onHandlerStateChange={(event) => onGestureStateChange(event, 'rotate')}
-                        ref={rotationRef}
-                      >
+                        ref={rotationRef}>
                         <Animated.View style={{ flex: 1 }}>
                           <PinchGestureHandler
                             onGestureEvent={onPinchGestureEvent}
                             onHandlerStateChange={(event) => onGestureStateChange(event, 'pinch')}
-                            ref={pinchRef}
-                          >
+                            ref={pinchRef}>
                             <Animated.View style={{ flex: 1 }}>
                               <PanGestureHandler
                                 onGestureEvent={onPanGestureEvent}
                                 onHandlerStateChange={(event) => onGestureStateChange(event, 'pan')}
-                                ref={panRef}
-                              >
+                                ref={panRef}>
                                 <Animated.View
                                   style={{
                                     flex: 1,
@@ -1062,8 +1026,7 @@ const JournalDrawScreen = () => {
                                       },
                                       { scale },
                                     ],
-                                  }}
-                                >
+                                  }}>
                                   <Image
                                     source={{ uri: image.uri }}
                                     style={{
@@ -1087,8 +1050,7 @@ const JournalDrawScreen = () => {
                         style={{ width: '100%', height: '100%' }}
                         onPress={() => drawing.selectImage(image.id)}
                         onLongPress={() => handleDeleteImage(image.id)}
-                        delayLongPress={500}
-                      >
+                        delayLongPress={500}>
                         <Image
                           source={{ uri: image.uri }}
                           style={{
@@ -1096,7 +1058,7 @@ const JournalDrawScreen = () => {
                             height: '100%',
                             transform: [
                               { scale: image.scale || 1 },
-                              { rotate: `${(image.rotation || 0)}rad` },
+                              { rotate: `${image.rotation || 0}rad` },
                             ],
                           }}
                           resizeMode="contain"
@@ -1109,52 +1071,65 @@ const JournalDrawScreen = () => {
             ))}
             {/* Render text boxes */}
             {textBoxes.map((box) => (
-              <View
+              <Draggable
                 key={box.id}
-                style={{
-                  position: 'absolute',
-                  left: box.x,
-                  top: box.y,
-                  minWidth: 100,
-                  minHeight: 40,
-                  padding: 8,
-                  backgroundColor: box.editing ? 'rgba(255, 255, 255, 0.9)' : 'transparent',
-                  borderWidth: box.editing ? 1 : 0,
-                  borderColor: '#ccc',
-                  borderRadius: 4,
+                x={box.x}
+                y={box.y}
+                minX={0}
+                minY={0}
+                shouldReverse={false}
+                onDrag={(_e, gestureState) => {
+                  handleDrag(box.id, gestureState.dx + box.x, gestureState.dy + box.y);
                 }}
+                disabled={activeTool === 'draw'}
+                onRelease={() => {}}
+                onPressOut={() => {}}
+                renderColor="transparent"
+                renderSize={100} // prevent default circle
               >
-                <TouchableOpacity
-                  onPress={() => toggleEdit(box.id)}
-                  onLongPress={() => handleLongPressTextBox(box.id)}
-                  delayLongPress={500}
-                >
-                  {box.editing ? (
-                    <TextInput
-                      style={{
-                        fontSize: 18,
-                        color: '#000',
-                        padding: 0,
-                        margin: 0,
-                      }}
-                      value={box.text}
-                      onChangeText={(text) => updateText(box.id, text)}
-                      multiline
-                      autoFocus
-                      onBlur={() => toggleEdit(box.id)}
-                    />
-                  ) : (
-                    <Text
-                      style={{
-                        fontSize: 18,
-                        color: '#000',
-                      }}
-                    >
-                      {box.text}
-                    </Text>
-                  )}
-                </TouchableOpacity>
-              </View>
+                <View
+                  style={{
+                    minWidth: 100,
+                    minHeight: 40,
+                    padding: 8,
+                    backgroundColor: box.editing ? 'rgba(255, 255, 255, 0.9)' : 'transparent',
+                    borderWidth: box.editing ? 1 : 0,
+                    borderColor: '#ccc',
+                    borderRadius: 4,
+                  }}>
+                  <TouchableOpacity
+                    onPress={() => toggleEdit(box.id)}
+                    onLongPress={() => handleLongPressTextBox(box.id)}
+                    delayLongPress={500}
+                    activeOpacity={1}>
+                    {box.editing ? (
+                      <TextInput
+                        style={{
+                          fontSize: 18,
+                          color: '#000',
+                          padding: 0,
+                          margin: 0,
+                        }}
+                        value={box.text}
+                        onChangeText={(text) => updateText(box.id, text)}
+                        multiline
+                        autoFocus
+                        onBlur={() => toggleEdit(box.id)}
+                        placeholder="Type here..."
+                        placeholderTextColor="#999"
+                      />
+                    ) : (
+                      <Text
+                        style={{
+                          fontSize: 18,
+                          color: '#000',
+                        }}>
+                        {box.text}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </Draggable>
             ))}
           </View>
         </TouchableWithoutFeedback>
@@ -1168,13 +1143,11 @@ const JournalDrawScreen = () => {
           visible={showColorPicker}
           transparent
           animationType="fade"
-          onRequestClose={() => setShowColorPicker(false)}
-        >
+          onRequestClose={() => setShowColorPicker(false)}>
           <TouchableOpacity
             style={styles.modalOverlay}
             activeOpacity={1}
-            onPress={() => setShowColorPicker(false)}
-          >
+            onPress={() => setShowColorPicker(false)}>
             <View style={styles.modalContent}>
               <View style={styles.colorPickerModal}>
                 <Text style={styles.colorPickerTitle}>Select a Color</Text>

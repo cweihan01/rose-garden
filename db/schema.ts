@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { int, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { int, primaryKey, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 // 1. User Info
 export const userTable = sqliteTable('users', {
@@ -42,6 +42,19 @@ export const tagTable = sqliteTable('tags', {
   bgcolor: text(), // e.g. "#ffcc00"
 });
 
+export const journalEntryTagsTable = sqliteTable(
+  'entry_tags',
+  {
+    entryId: int()
+      .notNull()
+      .references(() => journalEntryTable.id, { onDelete: 'cascade' }),
+    tagName: text()
+      .notNull()
+      .references(() => tagTable.name, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.entryId, table.tagName] })]
+);
+
 // 5. Freeform (JSON blob)
 export const freeformTable = sqliteTable('freeforms', {
   id: int().primaryKey({ autoIncrement: true }),
@@ -66,7 +79,8 @@ export const plantedFlowerTable = sqliteTable('planted_flowers', {
   flowerName: text()
     .notNull()
     .references(() => flowerTable.name),
-  status: text().notNull().default('bud'), // e.g. "bud", "blossom"
+  status: text().notNull().default('seed'), // "seed", "bud", "blossom"
+  journalEntry: int().references(() => journalEntryTable.id), // associated entry
   x: int().notNull(), // x-coord
   y: int().notNull(), // y-coord
 });

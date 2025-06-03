@@ -56,7 +56,7 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
   const [strokeWidth, setStrokeWidth] = useState<number>(defaultWidth);
   const [drawMode, setDrawMode] = useState<string>(defaultMode);
   const [isDrawing, setIsDrawing] = useState<boolean>(false);
-  
+
   // Images state
   const [images, setImages] = useState<ImageElement[]>([]);
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
@@ -115,7 +115,7 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
       setPaths(newPaths);
     }
   };
-  
+
   // Add a new image to the canvas
   const addImage = (uri: string, x: number, y: number, width: number, height: number) => {
     const newImage: ImageElement = {
@@ -129,27 +129,25 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
       scale: 1,
       zIndex: images.length + 1,
     };
-    
+
     setImages([...images, newImage]);
     setSelectedImageId(newImage.id);
     return newImage.id;
   };
-  
+
   // Update image properties (used for gestures)
   const updateImage = (id: string, props: Partial<ImageElement>) => {
-    setImages(images.map(img => 
-      img.id === id ? { ...img, ...props } : img
-    ));
+    setImages(images.map((img) => (img.id === id ? { ...img, ...props } : img)));
   };
-  
+
   // Remove an image
   const removeImage = (id: string) => {
-    setImages(images.filter(img => img.id !== id));
+    setImages(images.filter((img) => img.id !== id));
     if (selectedImageId === id) {
       setSelectedImageId(null);
     }
   };
-  
+
   // Select an image
   const selectImage = (id: string | null) => {
     setSelectedImageId(id);
@@ -157,7 +155,7 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
 
   // Export drawing as SVG string
   const exportAsSVG = (width: number, height: number): string => {
-    let svgContent = `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">`;
+    let svgContent = `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/">`;
 
     // Add all paths
     paths.forEach((path) => {
@@ -218,7 +216,7 @@ const useDrawing = (options: UseDrawingOptions = {}) => {
     clearDrawing,
     undoLastPath,
     exportAsSVG,
-    
+
     // Image functions
     addImage,
     updateImage,

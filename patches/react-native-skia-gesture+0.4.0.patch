@@ -1,0 +1,64 @@
+diff --git a/node_modules/react-native-skia-gesture/lib/typescript/canvas/canvas.d.ts b/node_modules/react-native-skia-gesture/lib/typescript/canvas/canvas.d.ts
+index 5af65ec..183a995 100644
+--- a/node_modules/react-native-skia-gesture/lib/typescript/canvas/canvas.d.ts
++++ b/node_modules/react-native-skia-gesture/lib/typescript/canvas/canvas.d.ts
+@@ -1,9 +1,12 @@
+ import React from 'react';
+ import { PanGesture } from 'react-native-gesture-handler';
+ import type { CanvasProps } from '@shopify/react-native-skia';
++import { Gesture as GestureType } from 'react-native-gesture-handler/lib/typescript/handlers/gestures/gesture';
++
+ type TouchableCanvasProps = CanvasProps & {
+     panGesture?: PanGesture;
+     timeoutBeforeCollectingRefs?: number;
++    additionalGestures?: GestureType[];
+ };
+ declare const Canvas: React.FC<TouchableCanvasProps>;
+ export { Canvas };
+diff --git a/node_modules/react-native-skia-gesture/src/canvas/canvas.tsx b/node_modules/react-native-skia-gesture/src/canvas/canvas.tsx
+index 4e687a0..ab3a997 100644
+--- a/node_modules/react-native-skia-gesture/src/canvas/canvas.tsx
++++ b/node_modules/react-native-skia-gesture/src/canvas/canvas.tsx
+@@ -11,18 +11,22 @@ import {
+   TouchHandlerContext,
+   type TouchableHandlerContextType,
+ } from './context';
++import { Gesture as GestureType } from 'react-native-gesture-handler/lib/typescript/handlers/gestures/gesture';
++
+ 
+ import type { CanvasProps } from '@shopify/react-native-skia';
+ 
+ type TouchableCanvasProps = CanvasProps & {
+   panGesture?: PanGesture;
+   timeoutBeforeCollectingRefs?: number; // default 100
++  additionalGestures?: GestureType[];
+ };
+ 
+ const Canvas: React.FC<TouchableCanvasProps> = ({
+   children,
+   panGesture = Gesture.Pan(),
+   timeoutBeforeCollectingRefs = 100,
++  additionalGestures = [],
+   ...props
+ }) => {
+   // Instead of value, provide a subscribe method and reload the refs
+@@ -51,6 +55,7 @@ const Canvas: React.FC<TouchableCanvasProps> = ({
+   }, [timeoutBeforeCollectingRefs]);
+ 
+   const mainGesture = panGesture
++    .hitSlop({ left: -20 })
+     .onBegin((event) => {
+       'worklet';
+       const keys = Object.keys(loadedRefs);
+@@ -107,8 +112,10 @@ const Canvas: React.FC<TouchableCanvasProps> = ({
+     };
+   }, [touchableRefs]);
+ 
++  const allGestures = Gesture.Simultaneous(mainGesture, ...additionalGestures);
++
+   return (
+-    <GestureDetector gesture={mainGesture}>
++    <GestureDetector gesture={allGestures}>
+       <SkiaCanvas {...props}>
+         <TouchHandlerContext.Provider value={touchableRefs}>
+           {children}
