@@ -25,9 +25,9 @@ export default function DatabaseViewScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1" style={{ backgroundColor: '#FFFFFF' }}>
-      <ScrollView className="bg-white p-4">
-        <Text className="mb-4 text-2xl font-bold">Database View Screen</Text>
+    <SafeAreaView className="flex-1 justify-center bg-background p-4">
+      <ScrollView>
+        <Text className="mb-4 text-center text-2xl font-bold">Database View Screen</Text>
 
         <View className="mb-6 space-y-2">
           <Button title="Show Users" onPress={() => loadTable(userTable, 'users')} />
