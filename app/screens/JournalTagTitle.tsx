@@ -13,6 +13,9 @@ import { addJournalEntry, logJournalEntry } from 'db/api';
 import usePathStore from './PathStore';
 import ClickableTags from './Tags';
 
+// Add the FlowerId type
+type FlowerId = 'rose' | 'tulip' | 'lily' | 'lily-of-the-valley' | 'iris';
+
 const JournalTagTitle = () => {
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -20,6 +23,43 @@ const JournalTagTitle = () => {
   const { journalData } = usePathStore();
   const [title, setTitle] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+
+  // Default colors for each flower type
+  const defaultFlowerColors: Record<FlowerId, string> = {
+    rose: '#DA4757',
+    tulip: '#F18C9A',
+    lily: '#FFE19F',
+    'lily-of-the-valley': '#FFFFFF',
+    iris: '#5476AF'
+  };
+
+  // State for selected flower - use proper typing and default values
+  const [selectedFlower, setSelectedFlower] = useState<FlowerId>('rose');
+  const [selectedColor, setSelectedColor] = useState<string>(defaultFlowerColors.rose);
+
+  // Flower mapping - properly typed
+  const flowerComponents: Record<FlowerId, React.ComponentType<any>> = {
+    rose: Rose,
+    tulip: Tulip,
+    lily: Lily,
+    'lily-of-the-valley': LilyOfTheValley,
+    iris: Iris,
+  };
+
+  // Update flower when returning from picker
+  useEffect(() => {
+    if (params.flowerType) {
+      const flowerType = params.flowerType as FlowerId;
+      setSelectedFlower(flowerType);
+      
+      // If no color is provided, use the default color for this flower
+      if (params.flowerColor) {
+        setSelectedColor(params.flowerColor as string);
+      } else {
+        setSelectedColor(defaultFlowerColors[flowerType]);
+      }
+    }
+  }, [params]);
 
   /** When 'Go Next' clicked, save entry */
   const goNext = async () => {
@@ -29,7 +69,7 @@ const JournalTagTitle = () => {
         journalData.rose,
         journalData.bud,
         journalData.thorn,
-        selectedTags
+        selectedTags,
       );
 
       await logJournalEntry(journalEntryId);
@@ -42,29 +82,6 @@ const JournalTagTitle = () => {
     }
   };
 
-  // State for selected flower
-  const [selectedFlower, setSelectedFlower] = useState('rose');
-  const [selectedColor, setSelectedColor] = useState('#B7D798');
-
-  // Flower mapping
-  const flowerComponents = {
-    rose: Rose,
-    tulip: Tulip,
-    lily: Lily,
-    'lily-of-the-valley': LilyOfTheValley,
-    iris: Iris,
-  };
-
-  // Update flower when returning from picker
-  useEffect(() => {
-    if (params.flowerType) {
-      setSelectedFlower(params.flowerType as string);
-    }
-    if (params.flowerColor) {
-      setSelectedColor(params.flowerColor as string);
-    }
-  }, [params]);
-
   const handlePencilPress = () => {
     router.push({
       pathname: '/screens/PickFlower',
@@ -75,8 +92,7 @@ const JournalTagTitle = () => {
     });
   };
 
-  const SelectedFlowerComponent =
-    flowerComponents[selectedFlower as keyof typeof flowerComponents] || Rose;
+  const SelectedFlowerComponent = flowerComponents[selectedFlower];
 
   return (
     <SafeAreaView className="flex-1 bg-background px-8">
