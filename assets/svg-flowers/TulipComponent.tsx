@@ -1,7 +1,7 @@
 import React from 'react';
 import { Svg, G, Path } from 'react-native-svg';
 
-const TulipComponent = ({ color = "#f18c9a", width = 150, height = 150, ...props }) => (
+const TulipComponent = ({ color = "#F18C9A", width = 150, height = 150, ...props }) => (
     <Svg
         id="tulip"
         viewBox="0 0 150 150"

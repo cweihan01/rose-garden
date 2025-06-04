@@ -1,7 +1,7 @@
 import React from 'react';
 import { Svg, G, Path } from 'react-native-svg';
 
-const LilyOfValleyComponent = ({ color = "#5476af", width = 200, height = 199, ...props }) => (
+const LilyOfValleyComponent = ({ color = "#FFFFFF", width = 200, height = 199, ...props }) => (
     <Svg
         id="lily-of-the-valley"
         viewBox="0 0 200 199"

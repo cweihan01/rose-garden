@@ -1,7 +1,7 @@
 import React from 'react';
 import { Svg, G, Path } from 'react-native-svg';
 
-const IrisComponent = ({ color = "#5476af", width = 150, height = 150, ...props }) => (
+const IrisComponent = ({ color = "#5476AF", width = 150, height = 150, ...props }) => (
   <Svg
     id="iris"
     viewBox="0 0 150 150"

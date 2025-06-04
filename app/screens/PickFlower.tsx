@@ -21,7 +21,7 @@ interface FlowerProps {
 }
 
 interface FlowerType {
-  id: string;
+  id: FlowerId; 
   name: string;
   component: React.ComponentType<FlowerProps>;
 }
@@ -36,6 +36,8 @@ interface FlowerColors {
   [key: string]: string;
 }
 
+type FlowerId = 'rose' | 'tulip' | 'lily' | 'lily-of-the-valley' | 'iris';
+
 const PickFlower: React.FC = () => {
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -46,17 +48,20 @@ const PickFlower: React.FC = () => {
     (params.currentFlower as string) || 'rose'
   );
 
+ const defaultFlowerColors: Record<FlowerId, string> = {
+  rose: '#DA4757',
+  tulip: '#F18C9A',
+  lily: '#FFE19F',
+  'lily-of-the-valley': '#FFFFFF',
+  iris: '#5476AF'
+};
+
   // Initialize flower colors with default colors for each flower type
-  const [flowerColors, setFlowerColors] = useState<FlowerColors>({
-    rose: '#E53E3E',
-    tulip: '#FFD573',
-    lily: '#FFC1DA',
-    'lily-of-the-valley': '#A6D5FF',
-    iris: '#E53E3E'
-  });
+  const [flowerColors, setFlowerColors] = useState<FlowerColors>(defaultFlowerColors);
+
 
   const [selectedColor, setSelectedColor] = useState<string>(
-    (params.currentColor as string) || flowerColors[selectedFlower] || '#E53E3E'
+    (params.currentColor as string) || flowerColors[selectedFlower] || '#DA4757'
   );
 
   const saveFlowerData = () => {
@@ -77,7 +82,7 @@ const PickFlower: React.FC = () => {
     });
   };
 
-  const handleFlowerSelection = (flowerId: string) => {
+  const handleFlowerSelection = (flowerId: FlowerId) => {
     // Save current color for the previously selected flower
     setFlowerColors(prev => ({
       ...prev,
@@ -86,7 +91,7 @@ const PickFlower: React.FC = () => {
 
     // Switch to new flower and load its saved color
     setSelectedFlower(flowerId);
-    setSelectedColor(flowerColors[flowerId] || '#E53E3E');
+    setSelectedColor(flowerColors[flowerId] || defaultFlowerColors[flowerId]);
     setShowColorWheel(false); // Close color wheel when switching flowers
   };
 
@@ -117,10 +122,10 @@ const PickFlower: React.FC = () => {
   ];
 
   const colors: string[] = [
-    '#E53E3E', // Red
+    '#FFD993', // Yellow
     '#FFC1DA', // Pink
-    '#FFD573', // Yellow
-    '#A6D5FF', // Blue
+    '#C7BDFF', // Purple
+    '#8DC5E8', // Blue
   ];
 
   const FlowerIcon: React.FC<FlowerIconProps> = ({ flower, isSelected, savedColor }) => {
@@ -155,7 +160,7 @@ const PickFlower: React.FC = () => {
                   key={flower.id}
                   flower={flower}
                   isSelected={selectedFlower === flower.id}
-                  savedColor={flowerColors[flower.id] || '#9CA3AF'}
+                  savedColor={flowerColors[flower.id] || '#DA4757'}
                 />
               ))}
             </ScrollView>
