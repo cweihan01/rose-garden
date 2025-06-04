@@ -98,7 +98,7 @@ const JournalTagTitle = () => {
     <SafeAreaView className="flex-1 bg-background px-8">
       {/* Large green circle at the top with small overlapping circle */}
       <View className="relative mb-6 mt-10 self-center">
-        <View className="h-60 w-60 rounded-full border-2 border-darkBrown bg-primary">
+        <View className="h-60 w-60 rounded-full border-2 border-textDark bg-primary">
           <SelectedFlowerComponent width={200} height={200} color={selectedColor} />
         </View>
         <TouchableOpacity
@@ -111,19 +111,19 @@ const JournalTagTitle = () => {
       <View className="items-center">
         <View className="w-[300px]">
           <Text
-            className="mb-2 text-left font-semibold text-darkBrown"
+            className="mb-2 text-left font-semibold text-textDark"
             style={{ fontFamily: 'Fredoka' }}>
             Title
           </Text>
           <TextInput
-            className="mb-4 h-10 w-full rounded-[15] border-2 border-darkBrown bg-white px-4 py-2 font-medium text-darkBrown"
+            className="mb-4 h-10 w-full rounded-[15] border-2 border-textDark bg-white px-4 py-2 font-medium text-textDark"
             style={{ fontFamily: 'Fredoka' }}
             placeholder="(Optional)"
             onChange={(e) => setTitle(e.nativeEvent.text)}
           />
 
           <Text
-            className="mb-2 text-left font-semibold text-darkBrown"
+            className="mb-2 text-left font-semibold text-textDark"
             style={{ fontFamily: 'Fredoka' }}>
             Tags
           </Text>
@@ -131,10 +131,10 @@ const JournalTagTitle = () => {
         </View>
 
         <TouchableOpacity
-          className="bg-yellow rounded-[15] border-2 border-darkBrown px-10 py-3"
+          className="bg-yellow rounded-[15] border-2 border-textDark px-10 py-3"
           onPress={goNext}>
           <Text
-            className="font-semibold text-black text-darkBrown"
+            className="font-semibold text-textDark"
             style={{ fontFamily: 'Fredoka' }}>
             Plant!
           </Text>

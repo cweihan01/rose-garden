@@ -55,7 +55,7 @@ const ClickableTags = ({setSelectedTags} : Props ) => {
               onPress={() => toggleTag(tag)}
               className={`px-3 py-2 rounded-full border-2 ${
                 isSelected 
-                  ? 'bg-secondary border-darkBrown' 
+                  ? 'bg-secondary border-textDark' 
                   : 'bg-gray-100 border-gray-300'
               }`}
             >
