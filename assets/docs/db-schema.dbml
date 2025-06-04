@@ -1,0 +1,60 @@
+Table users {
+  id int [pk, increment]
+  name text [not null]
+  age int [not null]
+  email text [not null, unique]
+  profilePic text
+  createdOn text [not null, default: 'CURRENT_TIMESTAMP']
+  updatedAt text [not null, default: 'CURRENT_TIMESTAMP']
+}
+
+Table settings {
+  setting text [pk]
+  value text
+}
+
+Table journal_entries {
+  id int [pk, increment]
+  date text [not null]
+  updatedAt text [not null]
+  title text [not null]
+  rose text
+  bud text
+  thorn text
+  freeformId int [ref: > freeforms.id]
+  flower text [ref: > flowers.name]
+  tags text
+}
+
+Table tags {
+  name text [pk]
+  bgcolor text
+}
+
+Table entry_tags {
+  entryId int [not null, pk, ref: > journal_entries.id]
+  tagName text [not null, pk, ref: > tags.name]
+}
+
+Table freeforms {
+  id int [pk, increment]
+  data text
+}
+
+Table flowers {
+  name text [pk]
+  unlocked int [default: 0]
+  unlockedDate text
+  bud text [not null]
+  blossom text [not null]
+}
+
+Table planted_flowers {
+  id int [pk, increment]
+  datePlanted text [not null, default: 'CURRENT_TIMESTAMP']
+  flowerName text [not null, ref: > flowers.name]
+  status text [not null, default: 'seed']
+  journalEntry int [ref: > journal_entries.id]
+  x int [not null]
+  y int [not null]
+}
