@@ -30,7 +30,7 @@ const JournalTagTitle = () => {
     tulip: '#F18C9A',
     lily: '#FFE19F',
     'lily-of-the-valley': '#FFFFFF',
-    iris: '#5476AF'
+    iris: '#5476AF',
   };
 
   // State for selected flower - use proper typing and default values
@@ -51,7 +51,7 @@ const JournalTagTitle = () => {
     if (params.flowerType) {
       const flowerType = params.flowerType as FlowerId;
       setSelectedFlower(flowerType);
-      
+
       // If no color is provided, use the default color for this flower
       if (params.flowerColor) {
         setSelectedColor(params.flowerColor as string);
@@ -69,7 +69,7 @@ const JournalTagTitle = () => {
         journalData.rose,
         journalData.bud,
         journalData.thorn,
-        selectedTags,
+        selectedTags
       );
 
       await logJournalEntry(journalEntryId);
@@ -95,7 +95,7 @@ const JournalTagTitle = () => {
   const SelectedFlowerComponent = flowerComponents[selectedFlower];
 
   return (
-    <SafeAreaView className="flex-1 bg-background px-8">
+    <SafeAreaView className="flex-1 justify-center bg-background px-8">
       {/* Large green circle at the top with small overlapping circle */}
       <View className="relative mb-6 mt-10 self-center">
         <View className="h-60 w-60 rounded-full border-2 border-textDark bg-primary">
@@ -131,11 +131,9 @@ const JournalTagTitle = () => {
         </View>
 
         <TouchableOpacity
-          className="bg-yellow rounded-[15] border-2 border-textDark px-10 py-3"
+          className="rounded-[15] border-2 border-textDark bg-yellow px-10 py-3"
           onPress={goNext}>
-          <Text
-            className="font-semibold text-textDark"
-            style={{ fontFamily: 'Fredoka' }}>
+          <Text className="font-semibold text-textDark" style={{ fontFamily: 'Fredoka' }}>
             Plant!
           </Text>
         </TouchableOpacity>

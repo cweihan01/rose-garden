@@ -36,7 +36,7 @@ export default function ProfileScreen() {
   }, []);
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 justify-center bg-background">
       {/* Profile Icon with Flower Image */}
       <View className="mb-6 flex items-center justify-center">
         <View className="relative h-36 w-36 items-center justify-center rounded-full bg-[#C4E3B2]">
