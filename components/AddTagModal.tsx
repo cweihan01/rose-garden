@@ -1,4 +1,3 @@
-// File: AddTagModal.tsx
 import React from 'react';
 import { Modal, View, Text, TextInput, TouchableOpacity } from 'react-native';
 

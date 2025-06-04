@@ -44,7 +44,7 @@ export default function SignupScreen() {
 
     if (valid) {
       await addUser(username.trim(), email.trim(), passcode.trim());
-      router.push('/screens/ProfileScreen');
+      router.replace('/screens/InterestScreen');
     }
   };
 
