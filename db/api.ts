@@ -123,7 +123,7 @@ export const addJournalEntry = async (
 ): Promise<number> => {
   try {
     // Set dates
-    const date = new Date().toISOString().split('T')[0];
+    const date = new Date().toISOString();
     const updatedAt = new Date().toISOString();
 
     // Add this before inserting into journalEntryTagsTable

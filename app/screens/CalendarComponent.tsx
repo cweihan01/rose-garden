@@ -29,7 +29,9 @@ const CalendarComponent = () => {
   const headerHeight = useHeaderHeight();
 
   // Build a lookup of dates that have entries
-  const datesOfEntries = new Set(entries.map((e) => e.entry.date));
+  const datesOfEntries = new Set(
+    entries.map((e) => new Date(e.entry.date).toLocaleDateString('sv-SE'))
+  );
   const insets = useSafeAreaInsets();
   return (
     <>

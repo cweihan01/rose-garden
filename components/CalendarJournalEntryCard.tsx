@@ -25,7 +25,7 @@ export default function CalendarJournalEntryCard({ entry }: Props) {
               {entry.entry.title}
             </Text>
             <Text className="font-fredoka text-textDark">
-              {new Date(entry.entry.date).toLocaleDateString('en-US', { timeZone: 'UTC' })}
+              {new Date(entry.entry.date).toLocaleDateString('en-US')}
             </Text>
           </View>
 
