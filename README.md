@@ -29,3 +29,7 @@ npx drizzle-kit generate
 ```
 
 On app startup, the `useMigrations` migrations hook in `app/_layout.tsx` will automatically run any new migrations.
+
+### Database Schema
+
+![Database Schema](assets/docs/db-schema.png)
