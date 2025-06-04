@@ -58,20 +58,21 @@ export default function SignupScreen() {
       </Text>
 
       {/* Username label and input */}
-      <Text className="text-darkBrown mb-1 font-fredoka text-sm">Username</Text>
+      <Text className="text-darkBrown mb-1 font-fredoka text-lg">Username</Text>
       <TextInput
         value={username}
         onChangeText={setUsername}
         placeholder="Enter your username"
         placeholderTextColor="#47171899"
         className="border-darkBrown text-darkBrown w-full rounded-xl border bg-background px-4 font-fredoka"
+        style={{height: 40}}
       />
-      <Text className="text-sm text-red-500" style={{ marginBottom: 10 }}>
+      <Text className="text-sm text-red-500 font-fredoka" style={{ marginBottom: 10 }}>
         {usernameError}
       </Text>
 
       {/* Email label and input */}
-      <Text className="text-darkBrown mb-1 font-fredoka text-sm">Email</Text>
+      <Text className="text-darkBrown mb-1 font-fredoka text-lg">Email</Text>
       <TextInput
         value={email}
         onChangeText={setEmail}
@@ -80,13 +81,14 @@ export default function SignupScreen() {
         keyboardType="email-address"
         autoCapitalize="none"
         className="border-darkBrown text-darkBrown w-full rounded-xl border bg-background px-4 font-fredoka"
+        style={{height: 40}}
       />
-      <Text className="text-sm text-red-500" style={{ marginBottom: 10 }}>
+      <Text className="text-sm text-red-500 font-fredoka" style={{ marginBottom: 10 }}>
         {emailError}
       </Text>
 
       {/* Passcode label and input */}
-      <Text className="text-darkBrown mb-1 font-fredoka text-sm">Passcode</Text>
+      <Text className="text-darkBrown mb-1 font-fredoka text-lg">Passcode</Text>
       <TextInput
         value={passcode}
         onChangeText={setPasscode}
@@ -94,8 +96,9 @@ export default function SignupScreen() {
         placeholderTextColor="#47171899"
         secureTextEntry
         className="border-darkBrown text-darkBrown w-full rounded-xl border bg-background px-4 font-fredoka"
+        style={{height: 40}}
       />
-      <Text className="text-sm text-red-500" style={{ marginBottom: 10 }}>
+      <Text className="text-sm text-red-500 font-fredoka" style={{ marginBottom: 10 }}>
         {passcodeError}
       </Text>
 
