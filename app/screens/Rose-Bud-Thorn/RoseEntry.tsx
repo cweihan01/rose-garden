@@ -1,9 +1,7 @@
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import usePathStore from '../PathStore';
 import { View, Text, TextInput, TouchableOpacity, Image, TouchableWithoutFeedback, Keyboard} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import AntDesign from '@expo/vector-icons/AntDesign';
 import GestureRecognizer from 'react-native-swipe-gestures';
 
 export default function RoseEntry() {
@@ -51,12 +49,6 @@ export default function RoseEntry() {
                     right: 0,
                 }}
             >
-
-                <TouchableOpacity onPress={goSelect} style={{ position: 'absolute', top: -30, left: 30 }}>
-                    <AntDesign name="left" size={40} color="#CDA68C" />
-                </TouchableOpacity>
-
-
                 <View style={{ width: 200, height: 200, justifyContent: 'center', alignItems: 'center', position: 'relative', marginTop: -10, marginBottom: 5 }}>
 
                     <Image
@@ -93,8 +85,55 @@ export default function RoseEntry() {
                     multiline
                     numberOfLines={5}
                 />
-                <TouchableOpacity onPress={goNext}><Text>Next</Text></TouchableOpacity>
-                <TouchableOpacity onPress={goBack}><Text>Back</Text></TouchableOpacity>
+                <View style={{ flexDirection: 'row', gap: 16 }}>
+                        <TouchableOpacity
+                            onPress={goBack}
+                            style={{
+                                backgroundColor: '#FFEFBD',
+                                paddingVertical: 10,
+                                paddingHorizontal: 24,
+                                width: 120,
+                                borderRadius: 999,
+                                borderWidth: 2,
+                                borderColor: '#471718',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                            }}>
+                            <Text
+                                style={{
+                                    color: '#471718',
+                                    fontSize: 18,
+                                    fontFamily: 'Fredoka',
+                                    fontWeight: '500',
+                                }}>
+                                Back
+                            </Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                            onPress={goNext}
+                            style={{
+                                backgroundColor: '#FFEFBD',
+                                paddingVertical: 10,
+                                paddingHorizontal: 24,
+                                width: 120,
+                                borderRadius: 999,
+                                borderWidth: 2,
+                                borderColor: '#471718',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                            }}>
+                            <Text
+                                style={{
+                                    color: '#471718',
+                                    fontSize: 18,
+                                    fontFamily: 'Fredoka',
+                                    fontWeight: '500',
+                                }}>
+                                Next
+                            </Text>
+                        </TouchableOpacity>
+                    </View>
             </View>
 
         </View>

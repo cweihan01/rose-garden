@@ -48,11 +48,11 @@ const PickFlower: React.FC = () => {
 
   // Initialize flower colors with default colors for each flower type
   const [flowerColors, setFlowerColors] = useState<FlowerColors>({
-    rose: '#E53E3E',
-    tulip: '#FFD573',
-    lily: '#FFC1DA',
-    'lily-of-the-valley': '#A6D5FF',
-    iris: '#E53E3E'
+    rose: '#DA4757',
+    tulip: '#F18C9A',
+    lily: '#FFE19F',
+    'lily-of-the-valley': '#FFFFFF',
+    iris: '#5476AF'
   });
 
   const [selectedColor, setSelectedColor] = useState<string>(

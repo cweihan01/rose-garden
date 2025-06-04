@@ -1,7 +1,7 @@
 import React from 'react';
 import { Svg, G, Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 
-const LilyComponent = ({ color = "#5476af", width = 200, height = 199, ...props }) => (
+const RoseComponent = ({ color = "#DA4757", width = 200, height = 199, ...props }) => (
     <Svg
         id="rose"
         viewBox="0 0 200 200"
@@ -35,4 +35,4 @@ const LilyComponent = ({ color = "#5476af", width = 200, height = 199, ...props 
 
 );
 
-export default LilyComponent;
+export default RoseComponent;
