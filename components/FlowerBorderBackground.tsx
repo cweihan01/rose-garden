@@ -38,11 +38,11 @@ export default function FlowerBorderBackground({ children }: Props) {
           contentContainerStyle={{ flexGrow: 1 }}
           keyboardShouldPersistTaps="handled"
           scrollEnabled={!keyboardVisible}>
-          <View className="min-h-screen flex-1 justify-start px-6 pt-20">
+          <View className="min-h-screen flex-1 justify-start px-8 pt-20">
             {children}
 
             {/* Flowers around the border */}
-            <View className="absolute -left-8 top-20" style={{ transform: [{ rotate: '50deg' }] }}>
+            <View className="absolute -left-8 top-10" style={{ transform: [{ rotate: '50deg' }] }}>
               <Rose color="#E53E3E" width={100} height={100} />
             </View>
             <View

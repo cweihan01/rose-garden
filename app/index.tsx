@@ -12,6 +12,9 @@ export default function Home() {
       <TouchableOpacity onPress={() => router.push('/screens/SignupScreen')}>
         <Text>Go to Signup</Text>
       </TouchableOpacity>
+      <TouchableOpacity onPress={() => router.push('/screens/InterestScreen')}>
+        <Text>Go to Interests</Text>
+      </TouchableOpacity>
       <TouchableOpacity onPress={() => router.push('/screens/JournalDrawScreen')}>
         <Text>Go to Drawing</Text>
       </TouchableOpacity>

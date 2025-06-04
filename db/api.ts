@@ -194,7 +194,7 @@ export const addTag = async (tag: NewTag): Promise<boolean> => {
       .values(tag)
       .onConflictDoNothing({ target: tagTable.name });
 
-    if (result.changes === 0) throw new Error('tag already exists');
+    if (result.changes === 0) return false;
     return true;
   } catch (error) {
     console.error('Error adding tag:', error);
@@ -216,6 +216,17 @@ export const deleteTag = async (name: string): Promise<boolean> => {
     return true;
   } catch (error) {
     console.error('Error deleting tag:', error);
+    return false;
+  }
+};
+
+/** Clear tags table. */
+export const clearAllTags = async (): Promise<boolean> => {
+  try {
+    await db.delete(tagTable);
+    return true;
+  } catch (error) {
+    console.error('Error clearing tags table:', error);
     return false;
   }
 };

@@ -1,3 +1,4 @@
+import AddTagModal from 'components/AddTagModal';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, TextInput, Modal } from 'react-native';
 
@@ -83,56 +84,16 @@ const ClickableTags = ({setSelectedTags} : Props ) => {
       </View>
 
       {/* Add Tag Modal */}
-      <Modal
+      <AddTagModal
         visible={showAddModal}
-        transparent={true}
-        animationType="fade"
-      >
-        <View 
-          className="flex-1 items-center pt-40"
-          style={{ backgroundColor: 'rgba(0, 0, 0, 0.3)' }}
-        >
-          <View className="bg-white rounded-[15] shadow-lg p-6 w-80 mt-40 border-[1.5px] border-darkBrown">
-            <Text className="text-lg text-darkBrown font-semibold mb-4 text-center" style={{ fontFamily: 'Fredoka' }}>
-              Add New Tag
-            </Text>
-            
-            <TextInput
-              value={newTagText}
-              onChangeText={setNewTagText}
-              placeholder="Enter tag name..."
-              placeholderTextColor="gray"
-              className="text-darkBrown border-[1.5px] border-darkBrown rounded-lg px-4 py-3 mb-4"
-              style={{ fontFamily: 'Fredoka' }}
-              maxLength={20}
-              autoFocus={true}
-            />
-            
-            <View className="flex-row gap-3">
-              <TouchableOpacity
-                onPress={() => {
-                  setShowAddModal(false);
-                  setNewTagText('');
-                }}
-                className="flex-1 bg-gray-200 rounded-lg py-3 border-[1.5px] border-darkBrown"
-              >
-                <Text className="text-center font-medium text-gray-700" style={{ fontFamily: 'Fredoka' }}>
-                  Cancel
-                </Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                onPress={addNewTag}
-                className="flex-1 bg-secondary rounded-lg py-3 border-[1.5px] border-darkBrown"
-              >
-                <Text className="text-center font-medium text-white" style={{ fontFamily: 'Fredoka' }}>
-                  Add Tag
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        newTagText={newTagText}
+        setNewTagText={setNewTagText}
+        onCancel={() => {
+          setShowAddModal(false);
+          setNewTagText('');
+        }}
+        onAdd={addNewTag}
+      />
     </View>
   );
 };
