@@ -12,6 +12,7 @@ type Props = {
 };
 
 export default function CalendarJournalEntryCard({ entry }: Props) {
+  console.log(entry.entry.rose);
   return (
     <View className="rounded-lg border-2 border-outline bg-white p-4 font-fredoka">
       <View className="flex-row">
@@ -53,9 +54,9 @@ export default function CalendarJournalEntryCard({ entry }: Props) {
             </View>
             {/* RHS: 3 stacked items */}
             <View className="flex-col items-center justify-between gap-1">
-              <RoundedIcon icon="rose" filled={entry.entry.rose !== ''} />
-              <RoundedIcon icon="bud" filled={entry.entry.bud !== ''} />
-              <RoundedIcon icon="thorn" filled={entry.entry.thorn !== ''} />
+              <RoundedIcon icon="rose" filled={entry.entry.rose !== null} />
+              <RoundedIcon icon="bud" filled={entry.entry.bud !== null} />
+              <RoundedIcon icon="thorn" filled={entry.entry.thorn !== null} />
             </View>
           </View>
         </View>
