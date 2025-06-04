@@ -6,7 +6,13 @@ export default function Home() {
 
   return (
     <View className="flex-1 items-center justify-center bg-white">
-      <TouchableOpacity onPress={() => router.push('/screens/OnboardingScreen')}>
+      <TouchableOpacity
+        onPress={() =>
+          router.push({
+            pathname: '/screens/SplashScreen',
+            params: { redirectTo: '/screens/OnboardingScreen' },
+          })
+        }>
         <Text>Go to Onboarding</Text>
       </TouchableOpacity>
       <TouchableOpacity onPress={() => router.push('/screens/JournalDrawScreen')}>
