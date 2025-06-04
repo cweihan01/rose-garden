@@ -63,7 +63,7 @@ export default function InterestScreen() {
     }
 
     console.log('Tags saved:', Array.from(selectedSet));
-    router.push('/screens/ProfileScreen');
+    router.replace('/screens/ProfileScreen');
   };
 
   return (
